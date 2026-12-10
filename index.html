@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="複式家計簿">
+<meta name="theme-color" content="#1e293b">
+<title>法人式・複式簿記家計簿</title>
+<script>
+// PWA（全画面アプリ化）用のマニフェストとアイコンを動的生成
+(function() {
+  const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#1e293b"/><rect x="86" y="76" width="340" height="360" rx="36" fill="#2563eb"/><rect x="126" y="120" width="260" height="76" rx="14" fill="#eff6ff"/><text x="256" y="172" font-family="sans-serif" font-size="44" font-weight="bold" fill="#1e293b" text-anchor="middle">¥ 複式簿記</text><circle cx="170" cy="255" r="24" fill="#ffffff"/><circle cx="256" cy="255" r="24" fill="#ffffff"/><circle cx="342" cy="255" r="24" fill="#34d399"/><circle cx="170" cy="335" r="24" fill="#ffffff"/><circle cx="256" cy="335" r="24" fill="#ffffff"/><circle cx="342" cy="335" r="24" fill="#fbbf24"/></svg>`;
+  const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgIcon)));
+
+  const linkApple = document.createElement('link');
+  linkApple.rel = 'apple-touch-icon';
+  linkApple.href = iconUrl;
+  document.head.appendChild(linkApple);
+
+  const linkIcon = document.createElement('link');
+  linkIcon.rel = 'icon';
+  linkIcon.href = iconUrl;
+  document.head.appendChild(linkIcon);
+
+  const manifest = {
+    name: '法人式・複式簿記家計簿',
+    short_name: '複式家計簿',
+    start_url: './',
+    display: 'standalone',
+    background_color: '#f1f5f9',
+    theme_color: '#1e293b',
+    icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+  };
+  const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+  const linkManifest = document.createElement('link');
+  linkManifest.rel = 'manifest';
+  linkManifest.href = manifestUrl;
+  document.head.appendChild(linkManifest);
+})();
+</script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #2563eb;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --debit: #1d4ed8;
+    --debit-bg: #eff6ff;
+    --credit: #b91c1c;
+    --credit-bg: #fef2f2;
+    --plus: #059669;
+    --minus: #dc2626;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* 1. トップ固定バー */
+  .top-bar {
+    background: #1e293b;
+    color: white;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
+  .date-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+  .date-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .date-nav button {
+    background: #334155;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: 0.82rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .current-date { font-weight: bold; font-size: 0.92rem; }
+  .top-right-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .undo-btn {
+    background: #f59e0b;
+    color: #0f172a;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: 0.78rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .undo-btn:disabled {
+    background: #475569;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+  .date-warn {
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 0.74rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  /* リアルタイムPLモニター */
+  .pl-monitor {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+    gap: 6px;
+    background: #0f172a;
+    padding: 6px 8px;
+    border-radius: 8px;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .pl-box-label { font-size: 0.68rem; color: #94a3b8; }
+  .pl-box-val { font-size: 0.92rem; font-weight: bold; margin-top: 1px; }
+  .val-plus { color: #34d399; }
+  .val-minus { color: #f87171; }
+  .val-zero { color: #e2e8f0; }
+
+  /* ページ切替タブ */
+  .page-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .tab-btn {
+    background: #334155;
+    color: #cbd5e1;
+    border: none;
+    border-radius: 6px;
+    padding: 6px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: #2563eb;
+    color: white;
+  }
+
+  /* メインコンテナ */
+  .container {
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 10px 10px 305px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .container.summary-mode {
+    padding-bottom: 30px;
+  }
+
+  /* 2. 伝票入力エリア */
+  .voucher-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .voucher-card.editing-mode {
+    border: 2px solid #f59e0b;
+    background: #fffbeb;
+  }
+  .voucher-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .edit-date-input {
+    padding: 2px 6px;
+    border: 1px solid #f59e0b;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    background: white;
+  }
+  .mode-pill {
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #dbeafe;
+    color: var(--debit);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mode-pill.closing {
+    background: #fef3c7;
+    color: #b45309;
+  }
+  .cancel-edit-btn {
+    background: #64748b;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 0.74rem;
+    cursor: pointer;
+  }
+
+  .sides-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 480px) {
+    .sides-grid { grid-template-columns: 1fr; }
+  }
+  .side-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+  }
+  .side-box.debit-side { background: #f8faff; border-color: #bfdbfe; }
+  .side-box.credit-side { background: #fffafa; border-color: #fecaca; }
+  .side-title {
+    font-size: 0.75rem;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .btn-add-bottom {
+    width: 100%;
+    background: #e2e8f0;
+    color: #334155;
+    border: 1px dashed #94a3b8;
+    border-radius: 5px;
+    padding: 4px 0;
+    font-size: 0.74rem;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 2px;
+  }
+  .btn-add-bottom:active { background: #cbd5e1; }
+
+  /* 仕訳行 */
+  .entry-row {
+    background: white;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    padding: 5px;
+    margin-bottom: 5px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    cursor: pointer;
+  }
+  .entry-row.active-target {
+    border-color: var(--primary);
+    background: #eff6ff;
+  }
+  .row-selects {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .row-selects select {
+    padding: 4px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    background: white;
+  }
+  .cat-sel { width: 38%; font-weight: bold; }
+  .acc-sel { width: 62%; }
+  .row-amount-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .amt-display {
+    font-size: 1rem;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #f1f5f9;
+    flex: 1;
+    text-align: right;
+    margin-right: 4px;
+  }
+  .amt-placeholder {
+    color: #94a3b8;
+    font-size: 0.78rem;
+    font-weight: normal;
+  }
+  .btn-del {
+    background: #fee2e2;
+    color: #dc2626;
+    border: none;
+    border-radius: 4px;
+    padding: 3px 7px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  /* 摘要＆ステータス行 */
+  .memo-bar {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    align-items: center;
+  }
+  .memo-bar input {
+    flex: 1;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+  .balance-hint {
+    font-size: 0.74rem;
+    font-weight: bold;
+    margin-top: 5px;
+    text-align: right;
+  }
+
+  /* トースト通知（1.5秒フェードアウト） */
+  .toast-banner {
+    position: fixed;
+    top: 85px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.92);
+    color: #34d399;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.5s ease-out;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    white-space: nowrap;
+  }
+  .toast-banner.show {
+    opacity: 1;
+    transition: none;
+  }
+
+  /* 3. 画面最下部固定電卓＆縦6×横2クイック科目パレット */
+  .fixed-calc-dock {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border-top: 2px solid #cbd5e1;
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.12);
+    z-index: 30;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+  .calc-inner {
+    max-width: 640px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.15fr 1.25fr;
+    gap: 6px;
+    align-items: stretch;
+  }
+  .quick-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .quick-col {
+    display: grid;
+    grid-template-rows: repeat(6, 1fr);
+    gap: 3px;
+  }
+  .q-btn {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 4px 2px;
+    font-size: 0.74rem;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+    background: #f8fafc;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .q-btn:active { transform: scale(0.97); }
+  .q-btn.cat-費用 { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+  .q-btn.cat-資産 { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+  .q-btn.cat-負債 { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .q-btn.cat-収益 { background: #fefce8; border-color: #fef08a; color: #854d0e; }
+
+  .numpad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .n-btn {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 0;
+    font-size: 1.02rem;
+    font-weight: bold;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .n-btn:active { background: #e2e8f0; }
+  .n-btn.fn { background: #e2e8f0; font-size: 0.85rem; }
+  .n-btn.next-side {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border-color: #93c5fd;
+    font-size: 0.74rem;
+  }
+  .n-btn.ok {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+    grid-column: span 2;
+    padding: 9px 0;
+    font-size: 0.85rem;
+  }
+  .n-btn.ok.edit-save {
+    background: #d97706;
+    border-color: #d97706;
+  }
+  .n-btn.ok:disabled {
+    background: #94a3b8;
+    border-color: #94a3b8;
+    cursor: not-allowed;
+  }
+
+  /* 4. アクションバー */
+  .action-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .act-btn {
+    padding: 8px 4px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.73rem;
+    font-weight: bold;
+    color: white;
+    cursor: pointer;
+  }
+  .act-day { background: #059669; }
+  .act-month { background: #2563eb; }
+  .act-edit { background: #7c3aed; }
+  .act-sub { background: #475569; }
+
+  /* 5. クイック科目エディター（縦6×横2） */
+  .editor-panel {
+    background: white;
+    border: 2px solid #7c3aed;
+    border-radius: 10px;
+    padding: 12px;
+    display: none;
+  }
+  .editor-panel.open { display: block; }
+  .editor-title {
+    font-weight: bold;
+    font-size: 0.88rem;
+    color: #5b21b6;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .editor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 480px) {
+    .editor-grid { grid-template-columns: 1fr; }
+  }
+  .editor-col-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px;
+  }
+  .editor-slot {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 5px;
+    align-items: center;
+  }
+  .editor-slot span {
+    font-size: 0.74rem;
+    font-weight: bold;
+    color: #64748b;
+    width: 18px;
+  }
+  .editor-slot select {
+    padding: 4px;
+    font-size: 0.76rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+  }
+
+  /* 6. 仕訳履歴カード */
+  .history-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .slip-item {
+    background: white;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+  }
+  .slip-item.closing { border-left-color: #d97706; background: #fffbeb; }
+  .slip-item.report { border-left-color: #059669; background: #ecfdf5; }
+  .slip-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-size: 0.74rem;
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+  .slip-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+  .slip-memo {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .slip-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .btn-slip-edit {
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fde68a;
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 0.72rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-slip-del {
+    background: #fee2e2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 0.72rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .slip-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .slip-line {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+  .slip-line.d { background: var(--debit-bg); }
+  .slip-line.c { background: var(--credit-bg); }
+
+  /* 7. 日別・月別集計ページ */
+  .summary-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .summary-card.provisional {
+    border: 2px solid #2563eb;
+    background: #f8faff;
+  }
+  .summary-day-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .summary-day-title {
+    font-weight: bold;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .expand-btn {
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    width: 26px;
+    height: 26px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .summary-pl-badges {
+    display: flex;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: bold;
+  }
+  .acc-breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .acc-chip {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+  .acc-chip.exp { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .acc-chip.rev { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+  .acc-chip.ast { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+  .acc-chip.lia { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+  .day-slips-drawer {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .section-divider-title {
+    font-size: 0.84rem;
+    font-weight: bold;
+    color: #334155;
+    padding: 4px 2px;
+    border-bottom: 2px solid #cbd5e1;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 0.78rem; background: white; }
+  th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { background: #f1f5f9; }
+</style>
+</head>
+<body>
+
+  <!-- トースト通知 -->
+  <div id="toast-banner" class="toast-banner">✔ 仕訳を記帳しました</div>
+
+  <!-- トップバー -->
+  <div class="top-bar">
+    <div class="date-row">
+      <div class="date-nav">
+        <button onclick="shiftDay(-1)">◀ 前日</button>
+        <span class="current-date" id="display-date">2026/12/10</span>
+        <button onclick="shiftDay(1)">翌日 ▶</button>
+      </div>
+      <div class="top-right-tools">
+        <span style="font-size:0.74rem; color:#94a3b8;" id="day-counter">1日目</span>
+        <button class="undo-btn" id="undo-btn" onclick="undoLastAction()" disabled>↩ 取消</button>
+      </div>
+    </div>
+    <div id="date-warning" class="date-warn" style="display:none;"></div>
+    <div class="pl-monitor">
+      <div>
+        <div class="pl-box-label">本日収益</div>
+        <div class="pl-box-val val-plus" id="pl-rev">0円</div>
+      </div>
+      <div>
+        <div class="pl-box-label">本日費用</div>
+        <div class="pl-box-val val-minus" id="pl-exp">0円</div>
+      </div>
+      <div>
+        <div class="pl-box-label">本日純損益</div>
+        <div class="pl-box-val val-zero" id="pl-net">0円</div>
+      </div>
+    </div>
+    <div class="page-tabs">
+      <button class="tab-btn active" id="tab-journal" onclick="switchView('journal')">📝 仕訳入力・履歴</button>
+      <button class="tab-btn" id="tab-summary" onclick="switchView('summary')">📊 日別・月別集計</button>
+    </div>
+  </div>
+
+  <!-- メイン領域：1. 仕訳入力・履歴ビュー -->
+  <div class="container" id="view-journal">
+    <div class="voucher-card" id="voucher-card">
+      <div class="voucher-header">
+        <span id="target-guide">📝 選択中: 借方 1行目</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input type="date" id="edit-date-input" class="edit-date-input" style="display:none;" onchange="changeEditDate(this.value)">
+          <button class="cancel-edit-btn" id="cancel-edit-btn" style="display:none;" onclick="cancelEdit()">編集キャンセル</button>
+          <span class="mode-pill" id="mode-pill" onclick="toggleClosing()">通常仕訳</span>
+        </div>
+      </div>
+
+      <div class="sides-grid">
+        <div class="side-box debit-side">
+          <div class="side-title">
+            <span style="color:var(--debit);">借方（費用・資産増）</span>
+          </div>
+          <div id="debit-list"></div>
+          <button class="btn-add-bottom" onclick="addEntryRow('debit')">＋ 行追加</button>
+        </div>
+
+        <div class="side-box credit-side">
+          <div class="side-title">
+            <span style="color:var(--credit);">貸方（資産減・負債・収益）</span>
+          </div>
+          <div id="credit-list"></div>
+          <button class="btn-add-bottom" onclick="addEntryRow('credit')">＋ 行追加</button>
+        </div>
+      </div>
+
+      <div class="memo-bar">
+        <input type="text" id="memo-input" placeholder="摘要メモ（任意）">
+      </div>
+      <div class="balance-hint" id="balance-hint">片側のみの金額入力でOK可（相手方に自動同額セット）</div>
+    </div>
+
+    <div class="action-strip">
+      <button class="act-btn act-day" onclick="closeDay()">日次締め</button>
+      <button class="act-btn act-month" onclick="closeMonth()">月次決算</button>
+      <button class="act-btn act-edit" onclick="toggleQuickEditor()">⚙ クイック編集</button>
+      <button class="act-btn act-sub" onclick="promptSettingsMenu()">⚙ 設定・移行</button>
+    </div>
+
+    <div class="editor-panel" id="quick-editor">
+      <div class="editor-title">
+        <span>⚙ クイック科目ボタン配列エディター（縦6×横2）</span>
+        <button class="btn-mini" style="background:#7c3aed;" onclick="toggleQuickEditor()">閉じる</button>
+      </div>
+      <div class="editor-grid">
+        <div class="editor-col-box">
+          <div style="font-size:0.78rem; font-weight:bold; margin-bottom:6px; color:#1e40af;">左列のボタン（上から1〜6）</div>
+          <div id="editor-left-slots"></div>
+        </div>
+        <div class="editor-col-box">
+          <div style="font-size:0.78rem; font-weight:bold; margin-bottom:6px; color:#166534;">右列のボタン（上から1〜6）</div>
+          <div id="editor-right-slots"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="history-section" id="history-list"></div>
+  </div>
+
+  <!-- メイン領域：2. 日別・月別集計ビュー -->
+  <div class="container summary-mode" id="view-summary" style="display:none;">
+    <div id="summary-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+
+  <!-- 隠しファイル入力（JSON復元用） -->
+  <input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="handleImportFile(event)">
+
+  <!-- 下部固定電卓＆縦6×横2クイック科目パレット -->
+  <div class="fixed-calc-dock" id="calc-dock">
+    <div class="calc-inner">
+      <div class="quick-columns">
+        <div class="quick-col" id="quick-left-col"></div>
+        <div class="quick-col" id="quick-right-col"></div>
+      </div>
+
+      <div class="numpad">
+        <button class="n-btn" onclick="pressNum('7')">7</button>
+        <button class="n-btn" onclick="pressNum('8')">8</button>
+        <button class="n-btn" onclick="pressNum('9')">9</button>
+        <button class="n-btn" onclick="pressNum('4')">4</button>
+        <button class="n-btn" onclick="pressNum('5')">5</button>
+        <button class="n-btn" onclick="pressNum('6')">6</button>
+        <button class="n-btn" onclick="pressNum('1')">1</button>
+        <button class="n-btn" onclick="pressNum('2')">2</button>
+        <button class="n-btn" onclick="pressNum('3')">3</button>
+        <button class="n-btn" onclick="pressNum('0')">0</button>
+        <button class="n-btn" onclick="pressNum('00')">00</button>
+        <button class="n-btn fn" onclick="backspaceAmt()">⌫</button>
+        <button class="n-btn next-side" onclick="switchToCredit()">貸方科目へ▶</button>
+        <button class="n-btn ok" id="submit-btn" onclick="commitSlip()" disabled>OK（記帳）</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const INITIAL_ACCOUNTS = {
+  '資産': ['現金', '普通預金', 'PayPay', 'ICOCA', '交通系IC', '売買目的有価証券', '立替金', '仮払金', '貸付金', '未収金', '未収給料', '売掛金', '前払費用', '減価償却資産', '貯蔵品', '残高調整勘定(資産)'],
+  '負債': ['クレジットM', 'クレジットP', '未払金', '預り金', '借入金', '親戚借入金', '未払費用', '残高調整勘定(負債)'],
+  '費用': ['食費', '消耗品費', '旅費交通費', '車両費', '遊興費', '接待交際費', '会議費', '支払手数料', 'お笑い経費', 'お笑い研究費', '通信費', '衛生費', '賃借料', '租税公課', '支払利息', '雑費', '残高調整勘定(費用)'],
+  '収益': ['お笑い報酬', '給料', 'Uber売上', '景品売却益', '受贈益', '雑収入'],
+  '純資産': ['元入金', '繰越利益剰余金']
+};
+
+const DEFAULT_QUICK_SLOTS = {
+  left: [
+    { cat: '費用', acc: '食費' },
+    { cat: '費用', acc: '旅費交通費' },
+    { cat: '費用', acc: '消耗品費' },
+    { cat: '費用', acc: '車両費' },
+    { cat: '費用', acc: '遊興費' },
+    { cat: '資産', acc: '未収給料' }
+  ],
+  right: [
+    { cat: '資産', acc: '現金' },
+    { cat: '資産', acc: '普通預金' },
+    { cat: '負債', acc: 'クレジットM' },
+    { cat: '負債', acc: 'クレジットP' },
+    { cat: '資産', acc: 'ICOCA' },
+    { cat: '収益', acc: 'Uber売上' }
+  ]
+};
+
+const DEBIT_CAT_ORDER = ['費用', '資産', '負債', '収益', '純資産'];
+const CREDIT_CAT_ORDER = ['資産', '負債', '収益', '費用', '純資産'];
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+let state = JSON.parse(localStorage.getItem('kakeibo_flat_v3')) || {
+  startDate: getTodayStr(),
+  currentDate: getTodayStr(),
+  isClosing: false,
+  accounts: INITIAL_ACCOUNTS,
+  quickSlots: DEFAULT_QUICK_SLOTS,
+  slips: [],
+  dailyLogs: [],
+  bsCarry: {}
+};
+
+// 科目マイグレーション（賃借料・会議費の反映）
+if (state.accounts && state.accounts['費用']) {
+  const expList = state.accounts['費用'];
+  const oldIdx = expList.indexOf('賃借用');
+  if (oldIdx !== -1) expList[oldIdx] = '賃借料';
+  if (!expList.includes('賃借料')) {
+    const hIdx = expList.indexOf('衛生費');
+    if (hIdx !== -1) expList.splice(hIdx + 1, 0, '賃借料');
+    else expList.push('賃借料');
+  }
+  if (!expList.includes('会議費')) {
+    const kIdx = expList.indexOf('接待交際費');
+    if (kIdx !== -1) expList.splice(kIdx + 1, 0, '会議費');
+    else expList.push('会議費');
+  }
+}
+if (!state.quickSlots || state.quickSlots.left.length < 6) {
+  state.quickSlots = DEFAULT_QUICK_SLOTS;
+}
+
+// トースト通知
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast-banner');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      el.classList.remove('show');
+    });
+  });
+}
+
+// 直前操作の取り消し（Undo）
+let undoStack = [];
+function pushUndoSnapshot() {
+  undoStack.push(JSON.stringify(state));
+  if (undoStack.length > 20) undoStack.shift();
+}
+function undoLastAction() {
+  if (undoStack.length === 0) return;
+  const prev = undoStack.pop();
+  state = JSON.parse(prev);
+  editingContext = null;
+  resetDraft();
+  saveState();
+  showToast('↩ 直前の操作を取り消しました');
+}
+
+let currentView = 'journal';
+let expandedDays = {};
+let expandedMonths = {};
+let editingContext = null;
+
+let draft = {
+  debits: [{ cat: '費用', acc: '食費', amt: 0 }],
+  credits: [{ cat: '資産', acc: '現金', amt: 0 }],
+  targetSide: 'debit',
+  targetIndex: 0,
+  autoMovedToCredit: false
+};
+
+function resetDraft() {
+  draft = {
+    debits: [{ cat: '費用', acc: '食費', amt: 0 }],
+    credits: [{ cat: '資産', acc: '現金', amt: 0 }],
+    targetSide: 'debit',
+    targetIndex: 0,
+    autoMovedToCredit: false
+  };
+  const memoEl = document.getElementById('memo-input');
+  if (memoEl) memoEl.value = '';
+}
+
+function saveState() {
+  localStorage.setItem('kakeibo_flat_v3', JSON.stringify(state));
+  renderAll();
+}
+
+function switchView(viewName) {
+  currentView = viewName;
+  document.getElementById('tab-journal').classList.toggle('active', viewName === 'journal');
+  document.getElementById('tab-summary').classList.toggle('active', viewName === 'summary');
+  document.getElementById('view-journal').style.display = viewName === 'journal' ? 'flex' : 'none';
+  document.getElementById('view-summary').style.display = viewName === 'summary' ? 'flex' : 'none';
+  document.getElementById('calc-dock').style.display = viewName === 'journal' ? 'block' : 'none';
+  if (viewName === 'summary') {
+    renderSummary();
+  }
+}
+
+function shiftDay(offset) {
+  const parts = state.currentDate.split('-').map(Number);
+  const d = new Date(parts[0], parts[1]-1, parts[2] + offset);
+  state.currentDate = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  saveState();
+}
+
+function getDayNumber() {
+  const s = new Date(state.startDate);
+  const c = new Date(state.currentDate);
+  const diff = Math.round((c - s) / (1000 * 60 * 60 * 24)) + 1;
+  return diff >= 1 ? `${diff}日目` : `${diff}日目(開始前)`;
+}
+
+function selectTarget(side, idx) {
+  draft.targetSide = side;
+  draft.targetIndex = idx;
+  renderDraft();
+}
+
+function switchToCredit() {
+  draft.targetSide = 'credit';
+  draft.targetIndex = 0;
+  draft.autoMovedToCredit = false;
+  renderDraft();
+}
+
+function addEntryRow(side) {
+  if (side === 'debit') {
+    draft.debits.push({ cat: '費用', acc: state.accounts['費用'][0], amt: 0 });
+    draft.targetSide = 'debit';
+    draft.targetIndex = draft.debits.length - 1;
+  } else {
+    draft.credits.push({ cat: '資産', acc: state.accounts['資産'][0], amt: 0 });
+    draft.targetSide = 'credit';
+    draft.targetIndex = draft.credits.length - 1;
+  }
+  renderDraft();
+}
+
+function removeEntryRow(e, side, idx) {
+  e.stopPropagation();
+  const list = side === 'debit' ? draft.debits : draft.credits;
+  if (list.length <= 1) return;
+  list.splice(idx, 1);
+  if (draft.targetSide === side && draft.targetIndex >= list.length) {
+    draft.targetIndex = list.length - 1;
+  }
+  renderDraft();
+}
+
+function applyAutoRules(side, cat, acc) {
+  if (side === 'debit') {
+    if (acc === '旅費交通費') {
+      draft.credits[0].cat = '資産';
+      draft.credits[0].acc = 'ICOCA';
+    } else if (acc === '未収給料') {
+      draft.credits[0].cat = '収益';
+      draft.credits[0].acc = '給料';
+    } else if (acc === '売掛金') {
+      draft.credits[0].cat = '収益';
+      draft.credits[0].acc = 'Uber売上';
+    }
+  }
+}
+
+function changeCat(side, idx, newCat) {
+  const list = side === 'debit' ? draft.debits : draft.credits;
+  list[idx].cat = newCat;
+  list[idx].acc = state.accounts[newCat][0] || '';
+  draft.targetSide = side;
+  draft.targetIndex = idx;
+  applyAutoRules(side, newCat, list[idx].acc);
+  renderDraft();
+}
+
+function changeAcc(side, idx, newAcc) {
+  const list = side === 'debit' ? draft.debits : draft.credits;
+  list[idx].acc = newAcc;
+  draft.targetSide = side;
+  draft.targetIndex = idx;
+  applyAutoRules(side, list[idx].cat, newAcc);
+  renderDraft();
+}
+
+function quickSet(cat, acc) {
+  if (draft.autoMovedToCredit && draft.targetSide === 'debit') {
+    draft.targetSide = 'credit';
+    draft.targetIndex = 0;
+    draft.autoMovedToCredit = false;
+  }
+  if (!state.accounts[cat].includes(acc)) {
+    state.accounts[cat].unshift(acc);
+  }
+  const list = draft.targetSide === 'debit' ? draft.debits : draft.credits;
+  list[draft.targetIndex].cat = cat;
+  list[draft.targetIndex].acc = acc;
+  applyAutoRules(draft.targetSide, cat, acc);
+  renderDraft();
+}
+
+function pressNum(digit) {
+  const list = draft.targetSide === 'debit' ? draft.debits : draft.credits;
+  const cur = String(list[draft.targetIndex].amt || '');
+  const next = Number(cur + digit);
+  if (next <= 999999999) {
+    list[draft.targetIndex].amt = next;
+  }
+  if (draft.targetSide === 'debit' && draft.credits.length === 1 && draft.credits[0].amt === 0) {
+    draft.autoMovedToCredit = true;
+  }
+  renderDraft();
+}
+
+// 1文字削除（⌫）
+function backspaceAmt() {
+  const list = draft.targetSide === 'debit' ? draft.debits : draft.credits;
+  const cur = String(list[draft.targetIndex].amt || '');
+  if (cur.length <= 1) {
+    list[draft.targetIndex].amt = 0;
+    if (draft.targetSide === 'debit') draft.autoMovedToCredit = false;
+  } else {
+    list[draft.targetIndex].amt = Number(cur.slice(0, -1));
+  }
+  renderDraft();
+}
+
+// 編集モードでの日付変更
+function changeEditDate(newDate) {
+  if (!newDate) return;
+  state.currentDate = newDate;
+  renderAll();
+}
+
+function startEditSlip(id) {
+  const slip = state.slips.find(s => s.id === id);
+  if (!slip || slip.type !== 'journal') return;
+
+  editingContext = {
+    slipId: id,
+    returnView: currentView,
+    scrollY: window.scrollY
+  };
+
+  state.currentDate = slip.date;
+  state.isClosing = !!slip.isClosing;
+  draft = {
+    debits: JSON.parse(JSON.stringify(slip.debits)),
+    credits: JSON.parse(JSON.stringify(slip.credits)),
+    targetSide: 'debit',
+    targetIndex: 0,
+    autoMovedToCredit: false
+  };
+  document.getElementById('memo-input').value = slip.memo === '（摘要なし）' ? '' : slip.memo;
+
+  if (currentView !== 'journal') {
+    switchView('journal');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderAll();
+}
+
+function cancelEdit() {
+  const ctx = editingContext;
+  editingContext = null;
+  resetDraft();
+  renderAll();
+  if (ctx) {
+    if (ctx.returnView === 'summary') switchView('summary');
+    setTimeout(() => window.scrollTo(0, ctx.scrollY), 30);
+  }
+}
+
+function commitSlip() {
+  let dSum = draft.debits.reduce((s, r) => s + r.amt, 0);
+  let cSum = draft.credits.reduce((s, r) => s + r.amt, 0);
+
+  // 片側のみ入力時は反対側に自動同額セット
+  if (dSum > 0 && draft.credits.length === 1 && cSum === 0) {
+    draft.credits[0].amt = dSum;
+    cSum = dSum;
+  } else if (cSum > 0 && draft.debits.length === 1 && dSum === 0) {
+    draft.debits[0].amt = cSum;
+    dSum = cSum;
+  }
+
+  if (dSum <= 0 || dSum !== cSum) return;
+
+  pushUndoSnapshot();
+  const memo = document.getElementById('memo-input').value.trim() || '（摘要なし）';
+  const newDebits = JSON.parse(JSON.stringify(draft.debits.filter(r => r.amt > 0)));
+  const newCredits = JSON.parse(JSON.stringify(draft.credits.filter(r => r.amt > 0)));
+
+  if (editingContext) {
+    const idx = state.slips.findIndex(s => s.id === editingContext.slipId);
+    if (idx !== -1) {
+      state.slips[idx].date = state.currentDate;
+      state.slips[idx].isClosing = state.isClosing;
+      state.slips[idx].debits = newDebits;
+      state.slips[idx].credits = newCredits;
+      state.slips[idx].memo = memo;
+    }
+    const ctx = editingContext;
+    editingContext = null;
+    resetDraft();
+    saveState();
+    showToast('✔ 仕訳を更新しました');
+
+    if (ctx.returnView === 'summary') {
+      switchView('summary');
+    }
+    setTimeout(() => window.scrollTo(0, ctx.scrollY), 40);
+  } else {
+    state.slips.unshift({
+      id: Date.now(),
+      type: 'journal',
+      date: state.currentDate,
+      isClosing: state.isClosing,
+      debits: newDebits,
+      credits: newCredits,
+      memo
+    });
+    resetDraft();
+    saveState();
+    showToast('✔ 仕訳を記帳しました');
+  }
+}
+
+function deleteSlip(id) {
+  if (!confirm('本当に仕訳を削除しますか?')) return;
+  pushUndoSnapshot();
+  state.slips = state.slips.filter(s => s.id !== id);
+  if (editingContext && editingContext.slipId === id) {
+    editingContext = null;
+    resetDraft();
+  }
+  saveState();
+}
+
+function toggleClosing() {
+  state.isClosing = !state.isClosing;
+  saveState();
+}
+
+function toggleQuickEditor() {
+  const el = document.getElementById('quick-editor');
+  el.classList.toggle('open');
+  if (el.classList.contains('open')) {
+    renderQuickEditor();
+  }
+}
+
+function updateQuickSlotCat(col, idx, newCat) {
+  pushUndoSnapshot();
+  state.quickSlots[col][idx].cat = newCat;
+  state.quickSlots[col][idx].acc = state.accounts[newCat][0] || '';
+  saveState();
+  renderQuickEditor();
+}
+
+function updateQuickSlotAcc(col, idx, newAcc) {
+  pushUndoSnapshot();
+  state.quickSlots[col][idx].acc = newAcc;
+  saveState();
+  renderQuickEditor();
+}
+
+function renderQuickEditor() {
+  ['left', 'right'].forEach(col => {
+    const container = document.getElementById(`editor-${col}-slots`);
+    const cats = ['費用', '資産', '負債', '収益', '純資産'];
+    container.innerHTML = state.quickSlots[col].map((slot, idx) => {
+      const catOpts = cats.map(c => `<option value="${c}" ${c===slot.cat?'selected':''}>${c}</option>`).join('');
+      const accOpts = (state.accounts[slot.cat] || []).map(a => `<option value="${a}" ${a===slot.acc?'selected':''}>${a}</option>`).join('');
+      return `
+        <div class="editor-slot">
+          <span>${idx + 1}.</span>
+          <select onchange="updateQuickSlotCat('${col}', ${idx}, this.value)">${catOpts}</select>
+          <select style="flex:1;" onchange="updateQuickSlotAcc('${col}', ${idx}, this.value)">${accOpts}</select>
+        </div>
+      `;
+    }).join('');
+  });
+}
+
+function closeDay() {
+  pushUndoSnapshot();
+  const todays = state.slips.filter(s => s.type === 'journal' && s.date === state.currentDate && !s.isClosing);
+  let rev = 0, exp = 0;
+  todays.forEach(s => {
+    s.debits.forEach(d => {
+      if (d.cat === '費用') exp += d.amt;
+      if (d.cat === '収益') rev -= d.amt;
+    });
+    s.credits.forEach(c => {
+      if (c.cat === '収益') rev += c.amt;
+      if (c.cat === '費用') exp -= c.amt;
+    });
+  });
+  const net = rev - exp;
+  const prev = state.dailyLogs[state.dailyLogs.length - 1];
+  const last7 = state.dailyLogs.slice(-7);
+  const avg7 = last7.length ? Math.round(last7.reduce((a, b) => a + b.exp, 0) / last7.length) : 0;
+
+  state.dailyLogs.push({ date: state.currentDate, rev, exp, net });
+
+  const html = `
+    <strong>📅 ${state.currentDate} 日次PL締め（損益科目のみ）</strong>
+    <table>
+      <tr><th>項目</th><th>当日</th><th>前回締め</th><th>直近7回平均</th></tr>
+      <tr><td>収益</td><td>${rev.toLocaleString()}円</td><td>${prev ? prev.rev.toLocaleString()+'円' : '-'}</td><td>-</td></tr>
+      <tr><td>費用</td><td>${exp.toLocaleString()}円</td><td>${prev ? prev.exp.toLocaleString()+'円' : '-'}</td><td>${last7.length ? avg7.toLocaleString()+'円' : '-'}</td></tr>
+      <tr><td><strong>純損益</strong></td><td><strong>${net.toLocaleString()}円</strong></td><td>${prev ? prev.net.toLocaleString()+'円' : '-'}</td><td>-</td></tr>
+    </table>
+  `;
+  state.slips.unshift({ id: Date.now(), type: 'report', date: state.currentDate, html });
+  shiftDay(1);
+}
+
+function closeMonth() {
+  const ym = state.currentDate.slice(0, 7);
+  if (!confirm(`${ym} の月次決算（PL・BS作成）を実行しますか？`)) return;
+  pushUndoSnapshot();
+
+  const balances = { ...state.bsCarry };
+  const monthSlips = state.slips.filter(s => s.type === 'journal' && s.date.startsWith(ym));
+
+  monthSlips.forEach(s => {
+    s.debits.forEach(d => {
+      const sign = (d.cat === '資産' || d.cat === '費用') ? 1 : -1;
+      balances[d.acc] = (balances[d.acc] || 0) + d.amt * sign;
+    });
+    s.credits.forEach(c => {
+      const sign = (c.cat === '負債' || c.cat === '純資産' || c.cat === '収益') ? 1 : -1;
+      balances[c.acc] = (balances[c.acc] || 0) + c.amt * sign;
+    });
+  });
+
+  let plRows = '', totalRev = 0, totalExp = 0;
+  ['収益', '費用'].forEach(cat => {
+    state.accounts[cat].forEach(acc => {
+      const val = balances[acc] || 0;
+      if (val !== 0) {
+        if (cat === '収益') totalRev += val;
+        if (cat === '費用') totalExp += val;
+        plRows += `<tr><td>[${cat}] ${acc}</td><td>${val.toLocaleString()}円</td></tr>`;
+      }
+    });
+  });
+  const netIncome = totalRev - totalExp;
+  balances['繰越利益剰余金'] = (balances['繰越利益剰余金'] || 0) + netIncome;
+
+  let bsRows = '';
+  const nextCarry = {};
+  ['資産', '負債', '純資産'].forEach(cat => {
+    state.accounts[cat].forEach(acc => {
+      const val = balances[acc] || 0;
+      nextCarry[acc] = val;
+      if (val !== 0) {
+        bsRows += `<tr><td>[${cat}] ${acc}</td><td>${val.toLocaleString()}円</td></tr>`;
+      }
+    });
+  });
+
+  const html = `
+    <strong>📑 ${ym} 月次決算書（PL / BS）</strong>
+    <table>
+      <tr><th colspan="2">【損益計算書 (PL)】</th></tr>
+      ${plRows || '<tr><td colspan="2">取引なし</td></tr>'}
+      <tr style="background:#fef3c7;"><td><strong>当月純損益</strong></td><td><strong>${netIncome.toLocaleString()}円</strong></td></tr>
+    </table>
+    <table>
+      <tr><th colspan="2">【貸借対照表 (BS)】</th></tr>
+      ${bsRows || '<tr><td colspan="2">残高なし</td></tr>'}
+    </table>
+  `;
+  state.slips.unshift({ id: Date.now(), type: 'report', date: state.currentDate, html });
+  state.bsCarry = nextCarry;
+  state.isClosing = false;
+  saveState();
+}
+
+// 設定・データ移行（JSON書き出し/読み込み・科目追加・初期化）
+function promptSettingsMenu() {
+  const choice = prompt(
+    '操作番号を入力してください：\n' +
+    '1: データのバックアップ書き出し（JSON保存）\n' +
+    '2: バックアップデータの読み込み（復元）\n' +
+    '3: 勘定科目を追加する\n' +
+    '4: 全データを初期化する'
+  );
+  if (choice === '1') {
+    const dataStr = JSON.stringify(state, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kakeibo_backup_${getTodayStr()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('✔ バックアップを保存しました');
+  } else if (choice === '2') {
+    document.getElementById('import-file-input').click();
+  } else if (choice === '3') {
+    const cat = prompt('区分を入力（資産 / 負債 / 費用 / 収益）', '費用');
+    if (!state.accounts[cat]) return alert('区分が正しくありません');
+    const name = prompt(`「${cat}」に追加する科目名を入力してください`);
+    if (name && !state.accounts[cat].includes(name)) {
+      pushUndoSnapshot();
+      state.accounts[cat].push(name);
+      saveState();
+      alert(`「${name}」を追加しました`);
+    }
+  } else if (choice === '4') {
+    if (confirm('全データを削除してリセットしますか？')) {
+      localStorage.removeItem('kakeibo_flat_v3');
+      location.reload();
+    }
+  }
+}
+
+function handleImportFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const imported = JSON.parse(evt.target.result);
+      if (!imported.slips || !imported.accounts) {
+        alert('正しい家計簿バックアップファイルではありません。');
+        return;
+      }
+      if (confirm('現在のデータを上書きしてバックアップを復元しますか？')) {
+        pushUndoSnapshot();
+        state = imported;
+        saveState();
+        showToast('✔ データを復元しました');
+      }
+    } catch (err) {
+      alert('ファイルの読み込みに失敗しました。');
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function renderQuickPalette() {
+  ['left', 'right'].forEach(col => {
+    const colEl = document.getElementById(`quick-${col}-col`);
+    colEl.innerHTML = state.quickSlots[col].map(slot => `
+      <button class="q-btn cat-${slot.cat}" onclick="quickSet('${slot.cat}', '${slot.acc}')">${slot.acc}</button>
+    `).join('');
+  });
+}
+
+function renderDraft() {
+  const card = document.getElementById('voucher-card');
+  const cancelBtn = document.getElementById('cancel-edit-btn');
+  const dateInput = document.getElementById('edit-date-input');
+  card.classList.toggle('editing-mode', !!editingContext);
+  cancelBtn.style.display = editingContext ? 'inline-block' : 'none';
+  dateInput.style.display = editingContext ? 'inline-block' : 'none';
+  if (editingContext) dateInput.value = state.currentDate;
+
+  const dSum = draft.debits.reduce((s, r) => s + r.amt, 0);
+  const cSum = draft.credits.reduce((s, r) => s + r.amt, 0);
+
+  ['debit', 'credit'].forEach(side => {
+    const listEl = document.getElementById(`${side}-list`);
+    const rows = side === 'debit' ? draft.debits : draft.credits;
+    const catOrder = side === 'debit' ? DEBIT_CAT_ORDER : CREDIT_CAT_ORDER;
+
+    listEl.innerHTML = rows.map((r, idx) => {
+      const isTarget = draft.autoMovedToCredit
+        ? (side === 'credit' && idx === 0)
+        : (draft.targetSide === side && draft.targetIndex === idx);
+
+      const catOpts = catOrder.map(c => `<option value="${c}" ${c===r.cat?'selected':''}>${c}</option>`).join('');
+      const accOpts = (state.accounts[r.cat] || []).map(a => `<option value="${a}" ${a===r.acc?'selected':''}>${a}</option>`).join('');
+
+      let amtHtml = '';
+      if (r.amt > 0) {
+        amtHtml = `${r.amt.toLocaleString()}円`;
+      } else if (side === 'credit' && rows.length === 1 && dSum > 0) {
+        amtHtml = `<span class="amt-placeholder">自動同額 (${dSum.toLocaleString()}円)</span>`;
+      } else if (side === 'debit' && rows.length === 1 && cSum > 0) {
+        amtHtml = `<span class="amt-placeholder">自動同額 (${cSum.toLocaleString()}円)</span>`;
+      } else {
+        amtHtml = `<span class="amt-placeholder">0円</span>`;
+      }
+
+      return `
+        <div class="entry-row ${isTarget ? 'active-target' : ''}" onclick="draft.autoMovedToCredit=false; selectTarget('${side}', ${idx})">
+          <div class="row-selects" onclick="event.stopPropagation()">
+            <select class="cat-sel" onchange="draft.autoMovedToCredit=false; changeCat('${side}', ${idx}, this.value)">${catOpts}</select>
+            <select class="acc-sel" onchange="draft.autoMovedToCredit=false; changeAcc('${side}', ${idx}, this.value)">${accOpts}</select>
+          </div>
+          <div class="row-amount-line">
+            <div class="amt-display">${amtHtml}</div>
+            ${rows.length > 1 ? `<button class="btn-del" onclick="removeEntryRow(event, '${side}', ${idx})">×</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  });
+
+  const guide = document.getElementById('target-guide');
+  if (editingContext) {
+    guide.innerHTML = `<span style="color:#b45309;">✏️ 仕訳を編集中</span>`;
+  } else if (draft.autoMovedToCredit) {
+    guide.innerHTML = `📝 金額入力中 / <span style="color:#b91c1c;">次は貸方科目を選択 or OK</span>`;
+  } else {
+    const sideLabel = draft.targetSide === 'debit' ? '借方' : '貸方';
+    guide.textContent = `📝 選択中: ${sideLabel} ${draft.targetIndex + 1}行目`;
+  }
+
+  const btn = document.getElementById('submit-btn');
+  const hint = document.getElementById('balance-hint');
+
+  const autoDebitToCredit = (dSum > 0 && draft.credits.length === 1 && cSum === 0);
+  const autoCreditToDebit = (cSum > 0 && draft.debits.length === 1 && dSum === 0);
+  const exactReady = (dSum > 0 && dSum === cSum);
+
+  btn.classList.toggle('edit-save', !!editingContext);
+
+  if (autoDebitToCredit) {
+    btn.disabled = false;
+    btn.textContent = editingContext ? `更新（${dSum.toLocaleString()}円）` : `OK（${dSum.toLocaleString()}円）`;
+    hint.innerHTML = `<span style="color:#059669;">✔ 貸方「${draft.credits[0].acc}」に同額自動セットで${editingContext?'更新':'記帳'}できます</span>`;
+  } else if (autoCreditToDebit) {
+    btn.disabled = false;
+    btn.textContent = editingContext ? `更新（${cSum.toLocaleString()}円）` : `OK（${cSum.toLocaleString()}円）`;
+    hint.innerHTML = `<span style="color:#059669;">✔ 借方「${draft.debits[0].acc}」に同額自動セットで${editingContext?'更新':'記帳'}できます</span>`;
+  } else if (exactReady) {
+    btn.disabled = false;
+    btn.textContent = editingContext ? `更新（${dSum.toLocaleString()}円）` : `OK（${dSum.toLocaleString()}円）`;
+    hint.innerHTML = `<span style="color:#059669;">✔ 貸借一致しています</span>`;
+  } else {
+    btn.disabled = true;
+    btn.textContent = editingContext ? `更新する` : `OK（記帳）`;
+    hint.innerHTML = `借方: ${dSum.toLocaleString()}円 / 貸方: ${cSum.toLocaleString()}円`;
+  }
+}
+
+function renderSlipCard(s) {
+  if (s.type === 'report') {
+    return `
+      <div class="slip-item report">
+        <div class="slip-top">
+          <span>集計レポート (${s.date.replace(/-/g,'/')})</span>
+          <button class="btn-slip-del" onclick="deleteSlip(${s.id})">削除</button>
+        </div>
+        ${s.html}
+      </div>
+    `;
+  }
+  const dHtml = s.debits.map(d => `<div class="slip-line d"><span>${d.acc}</span><span>${d.amt.toLocaleString()}</span></div>`).join('');
+  const cHtml = s.credits.map(c => `<div class="slip-line c"><span>${c.acc}</span><span>${c.amt.toLocaleString()}</span></div>`).join('');
+  return `
+    <div class="slip-item ${s.isClosing ? 'closing' : ''}">
+      <div class="slip-top">
+        <div class="slip-meta">
+          <span>${s.date.replace(/-/g,'/')} ${s.isClosing ? '【決算整理】' : ''}</span>
+          <span class="slip-memo">${s.memo}</span>
+        </div>
+        <div class="slip-actions">
+          <button class="btn-slip-edit" onclick="startEditSlip(${s.id})">編集</button>
+          <button class="btn-slip-del" onclick="deleteSlip(${s.id})">削除</button>
+        </div>
+      </div>
+      <div class="slip-cols">
+        <div>${dHtml}</div>
+        <div>${cHtml}</div>
+      </div>
+    </div>
+  `;
+}
+
+// 日別・週次・月別集計ページ描画
+function toggleDayExpand(dateStr) {
+  expandedDays[dateStr] = !expandedDays[dateStr];
+  renderSummary();
+}
+function toggleMonthExpand(ymStr) {
+  expandedMonths[ymStr] = !expandedMonths[ymStr];
+  renderSummary();
+}
+
+function renderSummary() {
+  const listEl = document.getElementById('summary-list');
+  const journalSlips = state.slips.filter(s => s.type === 'journal' && !s.isClosing);
+
+  if (journalSlips.length === 0) {
+    listEl.innerHTML = `<div class="summary-card" style="text-align:center; color:#64748b;">まだ仕訳データがありません。</div>`;
+    return;
+  }
+
+  // 1. 仮の週次（直近7日）・今月（選択日の月）損益サマリー
+  const curDateObj = new Date(state.currentDate);
+  const weekStartObj = new Date(curDateObj);
+  weekStartObj.setDate(curDateObj.getDate() - 6);
+  const weekStartStr = `${weekStartObj.getFullYear()}-${String(weekStartObj.getMonth()+1).padStart(2,'0')}-${String(weekStartObj.getDate()).padStart(2,'0')}`;
+  const curYm = state.currentDate.slice(0, 7);
+
+  let wRev = 0, wExp = 0, mRev = 0, mExp = 0;
+  journalSlips.forEach(s => {
+    const inWeek = (s.date >= weekStartStr && s.date <= state.currentDate);
+    const inMonth = s.date.startsWith(curYm);
+    if (!inWeek && !inMonth) return;
+
+    s.debits.forEach(d => {
+      if (d.cat === '費用') { if (inWeek) wExp += d.amt; if (inMonth) mExp += d.amt; }
+      if (d.cat === '収益') { if (inWeek) wRev -= d.amt; if (inMonth) mRev -= d.amt; }
+    });
+    s.credits.forEach(c => {
+      if (c.cat === '収益') { if (inWeek) wRev += c.amt; if (inMonth) mRev += c.amt; }
+      if (c.cat === '費用') { if (inWeek) wExp -= c.amt; if (inMonth) mExp -= c.amt; }
+    });
+  });
+
+  const provisionalHtml = `
+    <div class="summary-card provisional">
+      <div style="font-weight:bold; font-size:0.86rem; color:#1e40af; margin-bottom:6px;">📌 仮の週次・月次損益モニター（${state.currentDate.replace(/-/g,'/')} 基準）</div>
+      <table>
+        <tr><th>集計期間</th><th>収益</th><th>費用</th><th>純損益</th></tr>
+        <tr>
+          <td>直近7日間</td>
+          <td style="color:#059669;">${wRev.toLocaleString()}円</td>
+          <td style="color:#dc2626;">${wExp.toLocaleString()}円</td>
+          <td><strong>${(wRev - wExp > 0 ? '+' : '') + (wRev - wExp).toLocaleString()}円</strong></td>
+        </tr>
+        <tr>
+          <td>${curYm.replace('-', '/')} 月間累計</td>
+          <td style="color:#059669;">${mRev.toLocaleString()}円</td>
+          <td style="color:#dc2626;">${mExp.toLocaleString()}円</td>
+          <td><strong>${(mRev - mExp > 0 ? '+' : '') + (mRev - mExp).toLocaleString()}円</strong></td>
+        </tr>
+      </table>
+    </div>
+  `;
+
+  // 2. 月ごとの全科目別集計
+  const monthMap = {};
+  journalSlips.forEach(s => {
+    const ym = s.date.slice(0, 7);
+    if (!monthMap[ym]) monthMap[ym] = [];
+    monthMap[ym].push(s);
+  });
+  const sortedMonths = Object.keys(monthMap).sort((a, b) => b.localeCompare(a));
+
+  const monthlyHtml = sortedMonths.map(ym => {
+    const mSlips = monthMap[ym];
+    const allAccs = {}; // { accName: { cat, amt } }
+    let rev = 0, exp = 0;
+
+    mSlips.forEach(s => {
+      s.debits.forEach(d => {
+        const sign = (d.cat === '資産' || d.cat === '費用') ? 1 : -1;
+        allAccs[d.acc] = { cat: d.cat, amt: (allAccs[d.acc]?.amt || 0) + d.amt * sign };
+        if (d.cat === '費用') exp += d.amt;
+        if (d.cat === '収益') rev -= d.amt;
+      });
+      s.credits.forEach(c => {
+        const sign = (c.cat === '負債' || c.cat === '純資産' || c.cat === '収益') ? 1 : -1;
+        allAccs[c.acc] = { cat: c.cat, amt: (allAccs[c.acc]?.amt || 0) + c.amt * sign };
+        if (c.cat === '収益') rev += c.amt;
+        if (c.cat === '費用') exp -= c.amt;
+      });
+    });
+
+    const net = rev - exp;
+    const isExp = !!expandedMonths[ym];
+    const chips = Object.entries(allAccs)
+      .filter(([, info]) => info.amt !== 0)
+      .map(([accName, info]) => {
+        const cls = info.cat === '費用' ? 'exp' : (info.cat === '収益' ? 'rev' : (info.cat === '資産' ? 'ast' : 'lia'));
+        return `<div class="acc-chip ${cls}"><span>[${info.cat.slice(0,1)}] ${accName}</span><strong>${info.amt.toLocaleString()}円</strong></div>`;
+      }).join('');
+
+    return `
+      <div class="summary-card">
+        <div class="summary-day-header">
+          <div class="summary-day-title">
+            <button class="expand-btn" style="background:#475569;" onclick="toggleMonthExpand('${ym}')">${isExp ? '−' : '＋'}</button>
+            <span>🗓 ${ym.replace('-', '年')}月（全科目集計）</span>
+          </div>
+          <div class="summary-pl-badges">
+            <span>純損益: ${net > 0 ? '+' : ''}${net.toLocaleString()}円</span>
+          </div>
+        </div>
+        ${isExp ? `<div class="acc-breakdown-grid">${chips}</div>` : `<div style="font-size:0.75rem; color:#64748b;">「＋」をタップで当月の全科目増減を表示（${mSlips.length}件の仕訳）</div>`}
+      </div>
+    `;
+  }).join('');
+
+  // 3. 日別・科目別集計
+  const dateMap = {};
+  journalSlips.forEach(s => {
+    if (!dateMap[s.date]) dateMap[s.date] = [];
+    dateMap[s.date].push(s);
+  });
+  const sortedDates = Object.keys(dateMap).sort((a, b) => b.localeCompare(a));
+
+  const dailyHtml = sortedDates.map(dateStr => {
+    const slips = dateMap[dateStr];
+    let rev = 0, exp = 0;
+    const accTotals = {};
+
+    slips.forEach(s => {
+      s.debits.forEach(d => {
+        if (d.cat === '費用') {
+          exp += d.amt;
+          accTotals[d.acc] = { cat: '費用', amt: (accTotals[d.acc]?.amt || 0) + d.amt };
+        } else if (d.cat === '収益') {
+          rev -= d.amt;
+          accTotals[d.acc] = { cat: '収益', amt: (accTotals[d.acc]?.amt || 0) - d.amt };
+        }
+      });
+      s.credits.forEach(c => {
+        if (c.cat === '収益') {
+          rev += c.amt;
+          accTotals[c.acc] = { cat: '収益', amt: (accTotals[c.acc]?.amt || 0) + c.amt };
+        } else if (c.cat === '費用') {
+          exp -= c.amt;
+          accTotals[c.acc] = { cat: '費用', amt: (accTotals[c.acc]?.amt || 0) - c.amt };
+        }
+      });
+    });
+
+    const net = rev - exp;
+    const netColor = net > 0 ? '#059669' : (net < 0 ? '#dc2626' : '#475569');
+    const isExpanded = !!expandedDays[dateStr];
+
+    const accChips = Object.entries(accTotals)
+      .filter(([, info]) => info.amt !== 0)
+      .map(([accName, info]) => {
+        const cls = info.cat === '費用' ? 'exp' : 'rev';
+        return `<div class="acc-chip ${cls}"><span>${accName}</span><strong>${info.amt.toLocaleString()}円</strong></div>`;
+      }).join('');
+
+    const expandedHtml = isExpanded
+      ? `<div class="day-slips-drawer">${slips.map(renderSlipCard).join('')}</div>`
+      : '';
+
+    return `
+      <div class="summary-card">
+        <div class="summary-day-header">
+          <div class="summary-day-title">
+            <button class="expand-btn" onclick="toggleDayExpand('${dateStr}')">${isExpanded ? '−' : '＋'}</button>
+            <span>${dateStr.replace(/-/g, '/')}</span>
+          </div>
+          <div class="summary-pl-badges">
+            <span style="color:#059669;">収:${rev.toLocaleString()}</span>
+            <span style="color:#dc2626;">費:${exp.toLocaleString()}</span>
+            <span style="color:${netColor};">純損益:${net > 0 ? '+' : ''}${net.toLocaleString()}円</span>
+          </div>
+        </div>
+        <div class="acc-breakdown-grid">
+          ${accChips || '<span style="font-size:0.75rem; color:#94a3b8;">損益科目の発生なし（資産・負債の移動のみ）</span>'}
+        </div>
+        ${expandedHtml}
+      </div>
+    `;
+  }).join('');
+
+  listEl.innerHTML = `
+    ${provisionalHtml}
+    <div class="section-divider-title">🗓 月別・全科目増減まとめ</div>
+    ${monthlyHtml}
+    <div class="section-divider-title">📅 日別・損益科目別まとめ</div>
+    ${dailyHtml}
+  `;
+}
+
+function renderAll() {
+  document.getElementById('display-date').textContent = state.currentDate.replace(/-/g, '/');
+  document.getElementById('day-counter').textContent = getDayNumber();
+  document.getElementById('undo-btn').disabled = undoStack.length === 0;
+
+  const today = getTodayStr();
+  const warnEl = document.getElementById('date-warning');
+  if (state.currentDate !== today) {
+    warnEl.style.display = 'block';
+    warnEl.textContent = `⚠️ 実日付（${today.replace(/-/g, '/')}）と異なる日付に入力中です`;
+  } else {
+    warnEl.style.display = 'none';
+  }
+
+  const pill = document.getElementById('mode-pill');
+  pill.textContent = state.isClosing ? '⚠️ 決算整理モード' : '通常仕訳モード';
+  pill.className = `mode-pill ${state.isClosing ? 'closing' : ''}`;
+
+  const todays = state.slips.filter(s => s.type === 'journal' && s.date === state.currentDate && !s.isClosing);
+  let rev = 0, exp = 0;
+  todays.forEach(s => {
+    s.debits.forEach(d => {
+      if (d.cat === '費用') exp += d.amt;
+      if (d.cat === '収益') rev -= d.amt;
+    });
+    s.credits.forEach(c => {
+      if (c.cat === '収益') rev += c.amt;
+      if (c.cat === '費用') exp -= c.amt;
+    });
+  });
+  const net = rev - exp;
+  document.getElementById('pl-rev').textContent = `${rev.toLocaleString()}円`;
+  document.getElementById('pl-exp').textContent = `${exp.toLocaleString()}円`;
+  const netEl = document.getElementById('pl-net');
+  netEl.textContent = `${net > 0 ? '+' : ''}${net.toLocaleString()}円`;
+  netEl.className = `pl-box-val ${net > 0 ? 'val-plus' : (net < 0 ? 'val-minus' : 'val-zero')}`;
+
+  renderQuickPalette();
+  renderDraft();
+
+  const histEl = document.getElementById('history-list');
+  histEl.innerHTML = state.slips.map(renderSlipCard).join('');
+
+  if (currentView === 'summary') {
+    renderSummary();
+  }
+}
+
+renderAll();
+</script>
+</body>
+</html>
