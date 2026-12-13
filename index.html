@@ -1221,7 +1221,7 @@
   <!-- トップバー -->
   <div class="top-bar">
     <div class="top-header-line">
-      <button class="home-back-btn" id="home-back-btn" onclick="openPage('home')" style="display:none;">◀ 複式家計簿TOP</button>
+      <button class="home-back-btn" id="home-back-btn" onclick="goBackOrHome()" style="display:none;">◀ 戻る</button>
       <span style="font-weight:bold; font-size:0.95rem;" id="top-screen-title">複式家計簿</span>
       <span class="profile-badge private" id="profile-badge" onclick="switchUserProfile()">👤 プライベート用 ⇄</span>
     </div>
@@ -1688,7 +1688,7 @@ function resetDraft() {
   if (memoEl) memoEl.value = '';
 }
 
-function openPage(pageName) {
+function applyPageUI(pageName) {
   currentView = pageName;
   const views = ['home', 'journal', 'summary', 'ledger', 'bs', 'pl', 'opening'];
   views.forEach(v => {
@@ -1717,6 +1717,44 @@ function openPage(pageName) {
   window.scrollTo(0, 0);
   renderAll();
 }
+
+function openPage(pageName, skipHistory) {
+  if (!skipHistory && currentView !== pageName) {
+    history.pushState({ page: pageName }, '', `#${pageName}`);
+  }
+  applyPageUI(pageName);
+}
+
+// 左上の「◀ 戻る」ボタン押下時
+function goBackOrHome() {
+  if (history.state && history.state.page && history.state.page !== 'home') {
+    history.back();
+  } else {
+    openPage('home');
+  }
+}
+
+// スマホのハードウェア戻るボタン・スワイプ戻る操作への対応
+window.addEventListener('popstate', function(event) {
+  // 1. 仕訳編集中なら編集キャンセルを優先
+  if (editingContext) {
+    history.pushState({ page: currentView }, '', `#${currentView}`);
+    cancelEdit();
+    return;
+  }
+  // 2. エディターパネルが開いていれば閉じるのを優先
+  const qEd = document.getElementById('quick-editor');
+  const aEd = document.getElementById('account-editor');
+  if (qEd.classList.contains('open') || aEd.classList.contains('open')) {
+    qEd.classList.remove('open');
+    aEd.classList.remove('open');
+    history.pushState({ page: currentView }, '', `#${currentView}`);
+    return;
+  }
+  // 3. 履歴上の前の画面へ遷移（履歴の底ならhomeへ）
+  const targetPage = (event.state && event.state.page) ? event.state.page : 'home';
+  applyPageUI(targetPage);
+});
 
 // 任意の区分・科目の総勘定元帳へ直接ジャンプ
 function openLedgerForAccount(cat, acc) {
@@ -2321,7 +2359,6 @@ function renderLedgerPage() {
   const targetAcc = ledgerSearchState.acc;
   const isDebitNormal = (targetCat === '資産' || targetCat === '費用');
 
-  // 開始残高の取得
   let openingBal = 0;
   if (targetCat === '資産') {
     openingBal = (state.openingAssets && state.openingAssets[targetAcc]) || 0;
@@ -2333,7 +2370,6 @@ function renderLedgerPage() {
     openingBal = openAssetSum - openLiabSum;
   }
 
-  // 全仕訳を日付昇順（古い順）に並べて元帳明細を構築
   const journalSlips = state.slips
     .filter(s => s.type === 'journal')
     .slice()
@@ -2342,7 +2378,6 @@ function renderLedgerPage() {
       return a.id - b.id;
     });
 
-  // 存在する月一覧を収集
   const monthSet = new Set();
   journalSlips.forEach(s => monthSet.add(s.date.slice(0, 7)));
   const availableMonths = Array.from(monthSet).sort((a, b) => b.localeCompare(a));
@@ -2352,7 +2387,6 @@ function renderLedgerPage() {
   let totalCredit = 0;
   const rows = [];
 
-  // 開始残高行（期間が全期間の場合に表示）
   if (openingBal !== 0 && ledgerSearchState.month === 'ALL') {
     rows.push(`
       <tr class="opening-row">
@@ -2385,7 +2419,6 @@ function renderLedgerPage() {
     totalDebit += dAmt;
     totalCredit += cAmt;
 
-    // 相手勘定科目の表示文字列を生成
     let contraNames = [];
     if (dAmt > 0) contraNames.push(...s.credits.map(c => c.acc));
     if (cAmt > 0) contraNames.push(...s.debits.map(d => d.acc));
@@ -3086,7 +3119,9 @@ function renderAll() {
   }
 }
 
-openPage('home');
+// 初期起動時の履歴ベース設定
+history.replaceState({ page: 'home' }, '', '#home');
+applyPageUI('home');
 </script>
 </body>
 </html>
