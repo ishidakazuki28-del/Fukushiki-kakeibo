@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="複式家計簿">
 <meta name="theme-color" content="#1e293b">
-<title>法人式・複式簿記家計簿</title>
+<title>複式家計簿</title>
 <script>
 // PWA（全画面アプリ化）用のマニフェストとアイコンを動的生成
 (function() {
@@ -25,7 +25,7 @@
   document.head.appendChild(linkIcon);
 
   const manifest = {
-    name: '法人式・複式簿記家計簿',
+    name: '複式家計簿',
     short_name: '複式家計簿',
     start_url: './',
     display: 'standalone',
@@ -129,7 +129,7 @@
     text-align: right;
   }
 
-  /* 1. トップ固定バー */
+  /* トップ固定バー */
   .top-bar {
     background: #1e293b;
     color: white;
@@ -139,29 +139,63 @@
     z-index: 25;
     box-shadow: 0 2px 6px rgba(0,0,0,0.18);
   }
+  .top-header-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .home-back-btn {
+    background: #334155;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: 0.76rem;
+    font-weight: bold;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .profile-badge {
+    font-size: 0.72rem;
+    font-weight: bold;
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .profile-badge.private {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+  .profile-badge.business {
+    background: #fef3c7;
+    color: #92400e;
+  }
   .date-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    margin-top: 6px;
     margin-bottom: 6px;
     gap: 6px;
   }
   .date-nav {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
   .date-nav button {
     background: #334155;
     color: white;
     border: none;
     border-radius: 6px;
-    padding: 4px 9px;
-    font-size: 0.82rem;
+    padding: 4px 8px;
+    font-size: 0.8rem;
     font-weight: bold;
     cursor: pointer;
   }
-  .current-date { font-weight: bold; font-size: 0.92rem; }
+  .current-date { font-weight: bold; font-size: 0.9rem; }
   .top-right-tools {
     display: flex;
     align-items: center;
@@ -172,8 +206,8 @@
     color: #0f172a;
     border: none;
     border-radius: 6px;
-    padding: 4px 9px;
-    font-size: 0.78rem;
+    padding: 4px 8px;
+    font-size: 0.76rem;
     font-weight: bold;
     cursor: pointer;
   }
@@ -210,7 +244,7 @@
   .val-minus { color: #f87171; }
   .val-zero { color: #e2e8f0; }
 
-  /* ページ切替タブ */
+  /* ページ切替タブ（仕訳入力・履歴 / 日別・月別集計） */
   .page-tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -236,16 +270,251 @@
     max-width: 640px;
     width: 100%;
     margin: 0 auto;
-    padding: 10px 10px 305px 10px;
+    padding: 12px 12px 305px 12px;
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
-  .container.summary-mode {
-    padding-bottom: 30px;
+  .container.no-dock {
+    padding-bottom: 32px;
   }
 
-  /* 2. 伝票入力エリア */
+  /* 1. ホーム画面「複式家計簿」 */
+  .home-hero {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: white;
+    border-radius: 14px;
+    padding: 18px 16px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+  }
+  .home-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    margin: 0 0 6px 0;
+  }
+  .home-sub {
+    font-size: 0.8rem;
+    color: #cbd5e1;
+    margin: 0 0 12px 0;
+  }
+  .home-status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.08);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+  }
+  .home-menu-main {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .menu-btn-large {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    background: white;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-size: 1.02rem;
+    font-weight: bold;
+    color: #0f172a;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    text-align: left;
+  }
+  .menu-btn-large:active { transform: scale(0.99); }
+  .menu-btn-large.primary-entry {
+    background: #2563eb;
+    color: white;
+    border-color: #1d4ed8;
+  }
+  .menu-btn-desc {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: normal;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+  /* 元入金入力・ユーザー切替（少し小さめの2列ボタン） */
+  .home-menu-sub {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .menu-btn-small {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 10px;
+    font-size: 0.84rem;
+    font-weight: bold;
+    color: #334155;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .menu-btn-small:active { background: #f8fafc; }
+  .menu-btn-small span {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: normal;
+    color: #64748b;
+    margin-top: 2px;
+  }
+
+  /* 2. T型勘定「元入金入力」画面 */
+  .t-account-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .t-account-header {
+    text-align: center;
+    font-weight: bold;
+    font-size: 0.95rem;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #0f172a;
+  }
+  .t-account-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 2px solid #0f172a;
+  }
+  .t-side-left {
+    border-right: 2px solid #0f172a;
+    padding: 8px 8px 8px 0;
+  }
+  .t-side-right {
+    padding: 8px 0 8px 8px;
+  }
+  .t-side-label {
+    font-size: 0.76rem;
+    font-weight: bold;
+    margin-bottom: 6px;
+    padding: 3px 6px;
+    border-radius: 4px;
+  }
+  .t-side-label.left { background: #eff6ff; color: #1d4ed8; }
+  .t-side-label.right { background: #fef2f2; color: #b91c1c; }
+  .t-item-row {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 6px;
+    background: #f8fafc;
+    padding: 5px 6px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+  }
+  .t-item-name {
+    font-size: 0.74rem;
+    font-weight: bold;
+    color: #334155;
+    margin-bottom: 2px;
+  }
+  .t-item-input {
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 0.86rem;
+    font-weight: bold;
+    text-align: right;
+    background: white;
+  }
+  .t-capital-box {
+    background: #fefce8;
+    border: 1px solid #fde047;
+    border-radius: 6px;
+    padding: 6px;
+    margin-top: 8px;
+  }
+  .t-capital-val {
+    font-size: 0.94rem;
+    font-weight: bold;
+    text-align: right;
+    color: #854d0e;
+    margin-top: 2px;
+  }
+  .t-account-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-top: 6px;
+    font-size: 0.82rem;
+    font-weight: bold;
+  }
+  .t-foot-left {
+    border-right: 2px solid #0f172a;
+    padding-right: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .t-foot-right {
+    padding-left: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .btn-save-opening {
+    width: 100%;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 11px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  /* 3. 貸借対照表（B.S）ビュー */
+  .bs-t-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 480px) {
+    .bs-t-grid { grid-template-columns: 1fr; }
+  }
+  .bs-box {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .bs-box-title {
+    font-size: 0.84rem;
+    font-weight: bold;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+    border-bottom: 2px solid #cbd5e1;
+  }
+  .bs-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    padding: 4px 2px;
+    border-bottom: 1px dashed #e2e8f0;
+  }
+  .bs-total-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.86rem;
+    font-weight: bold;
+    padding-top: 6px;
+    margin-top: 4px;
+    border-top: 2px solid #0f172a;
+  }
+
+  /* 伝票入力エリア */
   .voucher-card {
     background: var(--card);
     border: 1px solid var(--border);
@@ -423,7 +692,7 @@
     text-align: right;
   }
 
-  /* 3. 画面最下部固定電卓＆縦6×横2クイック科目パレット */
+  /* 画面最下部固定電卓＆縦6×横2クイック科目パレット */
   .fixed-calc-dock {
     position: fixed;
     bottom: 0;
@@ -472,6 +741,7 @@
   .q-btn.cat-資産 { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
   .q-btn.cat-負債 { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
   .q-btn.cat-収益 { background: #fefce8; border-color: #fef08a; color: #854d0e; }
+  .q-btn.cat-純資産 { background: #faf5ff; border-color: #e9d5ff; color: #6b21a8; }
 
   .numpad {
     display: grid;
@@ -514,7 +784,7 @@
     cursor: not-allowed;
   }
 
-  /* 4. アクションバー（5ボタン配列） */
+  /* アクションバー */
   .action-strip {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -536,7 +806,7 @@
   .act-acc { background: #0284c7; }
   .act-sub { background: #475569; }
 
-  /* 5. エディターパネル（クイック編集＆勘定科目エディター） */
+  /* エディターパネル（クイック編集＆勘定科目エディター） */
   .editor-panel {
     background: white;
     border: 2px solid #7c3aed;
@@ -589,7 +859,6 @@
     border-radius: 4px;
   }
 
-  /* 勘定科目エディター用 */
   .acc-cat-tabs {
     display: flex;
     gap: 4px;
@@ -664,7 +933,7 @@
     cursor: pointer;
   }
 
-  /* 6. 仕訳履歴カード */
+  /* 仕訳履歴カード */
   .history-section {
     display: flex;
     flex-direction: column;
@@ -740,7 +1009,7 @@
   .slip-line.d { background: var(--debit-bg); }
   .slip-line.c { background: var(--credit-bg); }
 
-  /* 7. 日別・月別集計ページ */
+  /* 集計・PLカード */
   .summary-card {
     background: white;
     border: 1px solid var(--border);
@@ -819,7 +1088,6 @@
     border-bottom: 2px solid #cbd5e1;
   }
 
-  /* 月間P.Lテーブル */
   .pl-report-table {
     width: 100%;
     border-collapse: collapse;
@@ -863,40 +1131,99 @@
 
   <!-- トップバー -->
   <div class="top-bar">
-    <div class="date-row">
-      <div class="date-nav">
-        <button onclick="shiftDay(-1)">◀ 前日</button>
-        <span class="current-date" id="display-date">2026/12/12</span>
-        <button onclick="shiftDay(1)">翌日 ▶</button>
-      </div>
-      <div class="top-right-tools">
-        <span style="font-size:0.74rem; color:#94a3b8;" id="day-counter">1日目</span>
-        <button class="undo-btn" id="undo-btn" onclick="undoLastAction()" disabled>↩ 取消</button>
-      </div>
+    <div class="top-header-line">
+      <button class="home-back-btn" id="home-back-btn" onclick="openPage('home')" style="display:none;">◀ 複式家計簿TOP</button>
+      <span style="font-weight:bold; font-size:0.95rem;" id="top-screen-title">複式家計簿</span>
+      <span class="profile-badge private" id="profile-badge" onclick="switchUserProfile()">👤 プライベート用 ⇄</span>
     </div>
-    <div id="date-warning" class="date-warn" style="display:none;"></div>
-    <div class="pl-monitor">
-      <div>
-        <div class="pl-box-label">本日収益</div>
-        <div class="pl-box-val val-plus" id="pl-rev">0円</div>
+
+    <!-- 仕訳・集計モード時のみ表示する日付＆PLモニター＆サブタブ -->
+    <div id="journal-sub-header" style="display:none;">
+      <div class="date-row">
+        <div class="date-nav">
+          <button onclick="shiftDay(-1)">◀ 前日</button>
+          <span class="current-date" id="display-date">2026/12/13</span>
+          <button onclick="shiftDay(1)">翌日 ▶</button>
+        </div>
+        <div class="top-right-tools">
+          <span style="font-size:0.74rem; color:#94a3b8;" id="day-counter">1日目</span>
+          <button class="undo-btn" id="undo-btn" onclick="undoLastAction()" disabled>↩ 取消</button>
+        </div>
       </div>
-      <div>
-        <div class="pl-box-label">本日費用</div>
-        <div class="pl-box-val val-minus" id="pl-exp">0円</div>
+      <div id="date-warning" class="date-warn" style="display:none;"></div>
+      <div class="pl-monitor">
+        <div>
+          <div class="pl-box-label">本日収益</div>
+          <div class="pl-box-val val-plus" id="pl-rev">0円</div>
+        </div>
+        <div>
+          <div class="pl-box-label">本日費用</div>
+          <div class="pl-box-val val-minus" id="pl-exp">0円</div>
+        </div>
+        <div>
+          <div class="pl-box-label">本日純損益</div>
+          <div class="pl-box-val val-zero" id="pl-net">0円</div>
+        </div>
       </div>
-      <div>
-        <div class="pl-box-label">本日純損益</div>
-        <div class="pl-box-val val-zero" id="pl-net">0円</div>
+      <div class="page-tabs">
+        <button class="tab-btn active" id="tab-journal" onclick="openPage('journal')">📝 仕訳入力・履歴</button>
+        <button class="tab-btn" id="tab-summary" onclick="openPage('summary')">📊 日別・月別集計</button>
       </div>
-    </div>
-    <div class="page-tabs">
-      <button class="tab-btn active" id="tab-journal" onclick="switchView('journal')">📝 仕訳入力・履歴</button>
-      <button class="tab-btn" id="tab-summary" onclick="switchView('summary')">📊 日別・月別集計</button>
     </div>
   </div>
 
-  <!-- メイン領域：1. 仕訳入力・履歴ビュー -->
-  <div class="container" id="view-journal">
+  <!-- 画面0: トップホーム画面「複式家計簿」 -->
+  <div class="container no-dock" id="view-home">
+    <div class="home-hero">
+      <h1 class="home-title">複式家計簿</h1>
+      <p class="home-sub">法人式・複式簿記でプライベートと個人事業の資産・損益を一元管理</p>
+      <div class="home-status-bar">
+        <span>現在の帳簿：<strong id="home-profile-label">👤 プライベート用</strong></span>
+        <span id="home-slip-count">仕訳数: 0件</span>
+      </div>
+    </div>
+
+    <div class="home-menu-main">
+      <button class="menu-btn-large primary-entry" onclick="openPage('journal')">
+        <div>
+          📝 仕訳入力
+          <span class="menu-btn-desc">日々の記帳・仕訳履歴・日別月別集計</span>
+        </div>
+        <span>▶</span>
+      </button>
+
+      <button class="menu-btn-large" onclick="openPage('bs')">
+        <div>
+          🏛 貸借対照表（B.S）
+          <span class="menu-btn-desc">現在の資産・負債・純資産の残高一覧</span>
+        </div>
+        <span>▶</span>
+      </button>
+
+      <button class="menu-btn-large" onclick="openPage('pl')">
+        <div>
+          📑 損益計算書（P.L）
+          <span class="menu-btn-desc">月別・累計の収益・費用・純損益レポート</span>
+        </div>
+        <span>▶</span>
+      </button>
+    </div>
+
+    <!-- 少し小さめの2ボタン：元入金入力 ＆ ユーザー切替 -->
+    <div class="home-menu-sub">
+      <button class="menu-btn-small" onclick="openPage('opening')">
+        💰 元入金入力
+        <span>開始残高（T型勘定）</span>
+      </button>
+      <button class="menu-btn-small" onclick="switchUserProfile()">
+        🔄 ユーザー切替
+        <span id="home-switch-hint">事業用へ切替</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 画面1: 仕訳入力・履歴ビュー -->
+  <div class="container" id="view-journal" style="display:none;">
     <div class="voucher-card" id="voucher-card">
       <div class="voucher-header">
         <span id="target-guide">📝 選択中: 借方 1行目</span>
@@ -957,7 +1284,7 @@
       </div>
     </div>
 
-    <!-- 勘定科目エディター（名称変更・追加・削除） -->
+    <!-- 勘定科目エディター -->
     <div class="editor-panel acc-theme" id="account-editor">
       <div class="editor-title">
         <span>⚙ 勘定科目エディター（名称変更・追加・削除）</span>
@@ -974,16 +1301,31 @@
     <div class="history-section" id="history-list"></div>
   </div>
 
-  <!-- メイン領域：2. 日別・月別集計ビュー -->
-  <div class="container summary-mode" id="view-summary" style="display:none;">
+  <!-- 画面2: 日別・月別集計ビュー -->
+  <div class="container no-dock" id="view-summary" style="display:none;">
     <div id="summary-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+
+  <!-- 画面3: 貸借対照表（B.S）ビュー -->
+  <div class="container no-dock" id="view-bs" style="display:none;">
+    <div id="bs-content" style="display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+
+  <!-- 画面4: 損益計算書（P.L）専用ビュー -->
+  <div class="container no-dock" id="view-pl" style="display:none;">
+    <div id="pl-content" style="display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+
+  <!-- 画面5: T型勘定「元入金入力（開始残高設定）」ビュー -->
+  <div class="container no-dock" id="view-opening" style="display:none;">
+    <div id="opening-content"></div>
   </div>
 
   <!-- 隠しファイル入力（JSON復元用） -->
   <input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="handleImportFile(event)">
 
   <!-- 下部固定電卓＆縦6×横2クイック科目パレット -->
-  <div class="fixed-calc-dock" id="calc-dock">
+  <div class="fixed-calc-dock" id="calc-dock" style="display:none;">
     <div class="calc-inner">
       <div class="quick-columns">
         <div class="quick-col" id="quick-left-col"></div>
@@ -1010,7 +1352,7 @@
   </div>
 
 <script>
-const INITIAL_ACCOUNTS = {
+const PRIVATE_INITIAL_ACCOUNTS = {
   '資産': ['現金', '普通預金', 'PayPay', 'ICOCA', '交通系IC', '売買目的有価証券', '立替金', '仮払金', '貸付金', '未収金', '未収給料', '売掛金', '前払費用', '減価償却資産', '貯蔵品', '残高調整勘定(資産)'],
   '負債': ['クレジットM', 'クレジットP', '未払金', '預り金', '借入金', '親戚借入金', '未払費用', '残高調整勘定(負債)'],
   '費用': ['食費', '消耗品費', '旅費交通費', '車両費', '遊興費', '接待交際費', '支払手数料', 'お笑い経費', 'お笑い研究費', '通信費', '衛生費', '賃借料', '会議費', '租税公課', '支払利息', '雑費', '残高調整勘定(費用)'],
@@ -1018,7 +1360,15 @@ const INITIAL_ACCOUNTS = {
   '純資産': ['元入金', '繰越利益剰余金']
 };
 
-const DEFAULT_QUICK_SLOTS = {
+const BUSINESS_INITIAL_ACCOUNTS = {
+  '資産': ['現金', '普通預金(事業)', '売掛金', '未収入金', '前払費用', '貯蔵品', '工具器具備品', '事業主貸'],
+  '負債': ['未払金', '未払費用', '預り金', '借入金', '事業主借'],
+  '費用': ['仕入高', '旅費交通費', '通信費', '消耗品費', '接待交際費', '会議費', '地代家賃', '水道光熱費', '広告宣伝費', '支払手数料', '車両費', '外注工賃', '新聞図書費', '租税公課', '雑費'],
+  '収益': ['売上高', 'Uber売上', 'お笑い報酬', '雑収入'],
+  '純資産': ['元入金', '繰越利益剰余金']
+};
+
+const PRIVATE_QUICK_SLOTS = {
   left: [
     { cat: '費用', acc: '食費' },
     { cat: '費用', acc: '旅費交通費' },
@@ -1037,6 +1387,25 @@ const DEFAULT_QUICK_SLOTS = {
   ]
 };
 
+const BUSINESS_QUICK_SLOTS = {
+  left: [
+    { cat: '費用', acc: '旅費交通費' },
+    { cat: '費用', acc: '消耗品費' },
+    { cat: '費用', acc: '通信費' },
+    { cat: '費用', acc: '会議費' },
+    { cat: '費用', acc: '車両費' },
+    { cat: '資産', acc: '売掛金' }
+  ],
+  right: [
+    { cat: '資産', acc: '現金' },
+    { cat: '資産', acc: '普通預金(事業)' },
+    { cat: '負債', acc: '未払金' },
+    { cat: '負債', acc: '事業主借' },
+    { cat: '資産', acc: '事業主貸' },
+    { cat: '収益', acc: '売上高' }
+  ]
+};
+
 const DEBIT_CAT_ORDER = ['費用', '資産', '負債', '収益', '純資産'];
 const CREDIT_CAT_ORDER = ['資産', '負債', '収益', '費用', '純資産'];
 
@@ -1045,35 +1414,76 @@ function getTodayStr() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
-let state = JSON.parse(localStorage.getItem('kakeibo_flat_v3')) || {
-  startDate: getTodayStr(),
-  currentDate: getTodayStr(),
-  isClosing: false,
-  accounts: INITIAL_ACCOUNTS,
-  quickSlots: DEFAULT_QUICK_SLOTS,
-  slips: [],
-  dailyLogs: [],
-  bsCarry: {}
-};
+function createProfileState(type) {
+  const isBiz = type === 'business';
+  return {
+    startDate: getTodayStr(),
+    currentDate: getTodayStr(),
+    isClosing: false,
+    accounts: JSON.parse(JSON.stringify(isBiz ? BUSINESS_INITIAL_ACCOUNTS : PRIVATE_INITIAL_ACCOUNTS)),
+    quickSlots: JSON.parse(JSON.stringify(isBiz ? BUSINESS_QUICK_SLOTS : PRIVATE_QUICK_SLOTS)),
+    openingAssets: {},
+    openingLiabilities: {},
+    slips: [],
+    dailyLogs: [],
+    bsCarry: {}
+  };
+}
 
-// 科目マイグレーション（賃借料・会議費の反映）
-if (state.accounts && state.accounts['費用']) {
-  const expList = state.accounts['費用'];
+// マルチユーザー（プライベート用 / 個人事業用）データの初期化・移行
+let appStore = JSON.parse(localStorage.getItem('kakeibo_multi_v1'));
+if (!appStore) {
+  const legacy = JSON.parse(localStorage.getItem('kakeibo_flat_v3'));
+  const priv = legacy ? {
+    startDate: legacy.startDate || getTodayStr(),
+    currentDate: legacy.currentDate || getTodayStr(),
+    isClosing: !!legacy.isClosing,
+    accounts: legacy.accounts || JSON.parse(JSON.stringify(PRIVATE_INITIAL_ACCOUNTS)),
+    quickSlots: legacy.quickSlots || JSON.parse(JSON.stringify(PRIVATE_QUICK_SLOTS)),
+    openingAssets: legacy.openingAssets || {},
+    openingLiabilities: legacy.openingLiabilities || {},
+    slips: legacy.slips || [],
+    dailyLogs: legacy.dailyLogs || [],
+    bsCarry: legacy.bsCarry || {}
+  } : createProfileState('private');
+
+  appStore = {
+    activeProfile: 'private',
+    profiles: {
+      private: priv,
+      business: createProfileState('business')
+    }
+  };
+}
+
+let state = appStore.profiles[appStore.activeProfile];
+
+// 科目マイグレーション（プライベート側の賃借料・会議費）
+if (appStore.profiles.private && appStore.profiles.private.accounts['費用']) {
+  const expList = appStore.profiles.private.accounts['費用'];
   const oldIdx = expList.indexOf('賃借用');
   if (oldIdx !== -1) expList[oldIdx] = '賃借料';
-  if (!expList.includes('賃借料')) {
-    const hIdx = expList.indexOf('衛生費');
-    if (hIdx !== -1) expList.splice(hIdx + 1, 0, '賃借料');
-    else expList.push('賃借料');
-  }
-  if (!expList.includes('会議費')) {
-    const rIdx = expList.indexOf('賃借料');
-    if (rIdx !== -1) expList.splice(rIdx + 1, 0, '会議費');
-    else expList.push('会議費');
-  }
+  if (!expList.includes('賃借料')) expList.push('賃借料');
+  if (!expList.includes('会議費')) expList.push('会議費');
 }
-if (!state.quickSlots || state.quickSlots.left.length < 6) {
-  state.quickSlots = DEFAULT_QUICK_SLOTS;
+
+function saveState() {
+  appStore.profiles[appStore.activeProfile] = state;
+  localStorage.setItem('kakeibo_multi_v1', JSON.stringify(appStore));
+  renderAll();
+}
+
+// ユーザー切替（プライベート用 ⇔ 個人事業用）
+function switchUserProfile() {
+  appStore.profiles[appStore.activeProfile] = state;
+  appStore.activeProfile = appStore.activeProfile === 'private' ? 'business' : 'private';
+  state = appStore.profiles[appStore.activeProfile];
+  editingContext = null;
+  undoStack = [];
+  resetDraft();
+  saveState();
+  const label = appStore.activeProfile === 'private' ? '👤 プライベート用' : '💼 個人事業用';
+  showConfirmDialog('', null, null, '', `🔄 「${label}」に切り替えました`);
 }
 
 // 確認ダイアログ（約1.5秒で自動フェードアウト）
@@ -1141,15 +1551,15 @@ function undoLastAction() {
   showConfirmDialog('', null, null, '', '↩ 直前の操作を取り消しました');
 }
 
-let currentView = 'journal';
+let currentView = 'home';
 let expandedDays = {};
 let expandedMonths = {};
 let editingContext = null;
 let activeAccEditorCat = '費用';
 
 let draft = {
-  debits: [{ cat: '費用', acc: '食費', amt: 0 }],
-  credits: [{ cat: '資産', acc: '現金', amt: 0 }],
+  debits: [{ cat: '費用', acc: state.accounts['費用'][0], amt: 0 }],
+  credits: [{ cat: '資産', acc: state.accounts['資産'][0], amt: 0 }],
   targetSide: 'debit',
   targetIndex: 0,
   autoMovedToCredit: false
@@ -1157,8 +1567,8 @@ let draft = {
 
 function resetDraft() {
   draft = {
-    debits: [{ cat: '費用', acc: '食費', amt: 0 }],
-    credits: [{ cat: '資産', acc: '現金', amt: 0 }],
+    debits: [{ cat: '費用', acc: state.accounts['費用'][0], amt: 0 }],
+    credits: [{ cat: '資産', acc: state.accounts['資産'][0], amt: 0 }],
     targetSide: 'debit',
     targetIndex: 0,
     autoMovedToCredit: false
@@ -1167,21 +1577,33 @@ function resetDraft() {
   if (memoEl) memoEl.value = '';
 }
 
-function saveState() {
-  localStorage.setItem('kakeibo_flat_v3', JSON.stringify(state));
-  renderAll();
-}
+function openPage(pageName) {
+  currentView = pageName;
+  const views = ['home', 'journal', 'summary', 'bs', 'pl', 'opening'];
+  views.forEach(v => {
+    document.getElementById(`view-${v}`).style.display = (v === pageName) ? 'flex' : 'none';
+  });
 
-function switchView(viewName) {
-  currentView = viewName;
-  document.getElementById('tab-journal').classList.toggle('active', viewName === 'journal');
-  document.getElementById('tab-summary').classList.toggle('active', viewName === 'summary');
-  document.getElementById('view-journal').style.display = viewName === 'journal' ? 'flex' : 'none';
-  document.getElementById('view-summary').style.display = viewName === 'summary' ? 'flex' : 'none';
-  document.getElementById('calc-dock').style.display = viewName === 'journal' ? 'block' : 'none';
-  if (viewName === 'summary') {
-    renderSummary();
-  }
+  const isJournalGroup = (pageName === 'journal' || pageName === 'summary');
+  document.getElementById('home-back-btn').style.display = (pageName === 'home') ? 'none' : 'inline-block';
+  document.getElementById('journal-sub-header').style.display = isJournalGroup ? 'block' : 'none';
+  document.getElementById('calc-dock').style.display = (pageName === 'journal') ? 'block' : 'none';
+
+  document.getElementById('tab-journal').classList.toggle('active', pageName === 'journal');
+  document.getElementById('tab-summary').classList.toggle('active', pageName === 'summary');
+
+  const titles = {
+    home: '複式家計簿',
+    journal: '仕訳入力',
+    summary: '日別・月別集計',
+    bs: '貸借対照表（B.S）',
+    pl: '損益計算書（P.L）',
+    opening: '元入金入力（T型勘定）'
+  };
+  document.getElementById('top-screen-title').textContent = titles[pageName] || '複式家計簿';
+
+  window.scrollTo(0, 0);
+  renderAll();
 }
 
 function shiftDay(offset) {
@@ -1237,13 +1659,13 @@ function removeEntryRow(e, side, idx) {
 
 function applyAutoRules(side, cat, acc) {
   if (side === 'debit') {
-    if (acc === '旅費交通費') {
+    if (acc === '旅費交通費' && state.accounts['資産'].includes('ICOCA')) {
       draft.credits[0].cat = '資産';
       draft.credits[0].acc = 'ICOCA';
-    } else if (acc === '未収給料') {
+    } else if (acc === '未収給料' && state.accounts['収益'].includes('給料')) {
       draft.credits[0].cat = '収益';
       draft.credits[0].acc = '給料';
-    } else if (acc === '売掛金') {
+    } else if (acc === '売掛金' && state.accounts['収益'].includes('Uber売上')) {
       draft.credits[0].cat = '収益';
       draft.credits[0].acc = 'Uber売上';
     }
@@ -1298,7 +1720,6 @@ function pressNum(digit) {
   renderDraft();
 }
 
-// 1文字削除（⌫）
 function backspaceAmt() {
   const list = draft.targetSide === 'debit' ? draft.debits : draft.credits;
   const cur = String(list[draft.targetIndex].amt || '');
@@ -1311,7 +1732,6 @@ function backspaceAmt() {
   renderDraft();
 }
 
-// 編集モードでの日付変更
 function changeEditDate(newDate) {
   if (!newDate) return;
   state.currentDate = newDate;
@@ -1340,7 +1760,7 @@ function startEditSlip(id) {
   document.getElementById('memo-input').value = slip.memo === '（摘要なし）' ? '' : slip.memo;
 
   if (currentView !== 'journal') {
-    switchView('journal');
+    openPage('journal');
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
   renderAll();
@@ -1352,7 +1772,7 @@ function cancelEdit() {
   resetDraft();
   renderAll();
   if (ctx) {
-    if (ctx.returnView === 'summary') switchView('summary');
+    if (ctx.returnView === 'summary') openPage('summary');
     setTimeout(() => window.scrollTo(0, ctx.scrollY), 30);
   }
 }
@@ -1393,7 +1813,7 @@ function commitSlip() {
     showConfirmDialog(slipDate, newDebits, newCredits, memo, '仕訳を更新しました');
 
     if (ctx.returnView === 'summary') {
-      switchView('summary');
+      openPage('summary');
     }
     setTimeout(() => window.scrollTo(0, ctx.scrollY), 40);
   } else {
@@ -1471,7 +1891,7 @@ function renderQuickEditor() {
   });
 }
 
-/* 勘定科目エディター（名称一括変更・追加・削除） */
+/* 勘定科目エディター */
 function toggleAccountEditor() {
   document.getElementById('quick-editor').classList.remove('open');
   const el = document.getElementById('account-editor');
@@ -1512,11 +1932,9 @@ function renameAccount(cat, oldName) {
   }
 
   pushUndoSnapshot();
-  // 1. 科目マスタの更新
   const idx = state.accounts[cat].indexOf(oldName);
   if (idx !== -1) state.accounts[cat][idx] = trimmed;
 
-  // 2. 過去仕訳の一括置換
   state.slips.forEach(s => {
     if (s.type === 'journal') {
       s.debits.forEach(d => { if (d.cat === cat && d.acc === oldName) d.acc = trimmed; });
@@ -1524,20 +1942,21 @@ function renameAccount(cat, oldName) {
     }
   });
 
-  // 3. クイックパレットの一括置換
   ['left', 'right'].forEach(col => {
     state.quickSlots[col].forEach(slot => {
       if (slot.cat === cat && slot.acc === oldName) slot.acc = trimmed;
     });
   });
 
-  // 4. 繰越残高の一括置換
-  if (state.bsCarry && state.bsCarry[oldName] !== undefined) {
-    state.bsCarry[trimmed] = state.bsCarry[oldName];
-    delete state.bsCarry[oldName];
+  if (state.openingAssets && state.openingAssets[oldName] !== undefined) {
+    state.openingAssets[trimmed] = state.openingAssets[oldName];
+    delete state.openingAssets[oldName];
+  }
+  if (state.openingLiabilities && state.openingLiabilities[oldName] !== undefined) {
+    state.openingLiabilities[trimmed] = state.openingLiabilities[oldName];
+    delete state.openingLiabilities[oldName];
   }
 
-  // 5. 現在入力中のドラフトの一括置換
   draft.debits.forEach(d => { if (d.cat === cat && d.acc === oldName) d.acc = trimmed; });
   draft.credits.forEach(c => { if (c.cat === cat && c.acc === oldName) c.acc = trimmed; });
 
@@ -1615,45 +2034,39 @@ function closeMonth() {
   if (!confirm(`${ym} の月次決算（PL・BS作成）を実行しますか？`)) return;
   pushUndoSnapshot();
 
-  const balances = { ...state.bsCarry };
+  const bsData = calculateCurrentBS();
   const monthSlips = state.slips.filter(s => s.type === 'journal' && s.date.startsWith(ym));
 
+  let totalRev = 0, totalExp = 0, plRows = '';
+  const plMap = {};
   monthSlips.forEach(s => {
     s.debits.forEach(d => {
-      const sign = (d.cat === '資産' || d.cat === '費用') ? 1 : -1;
-      balances[d.acc] = (balances[d.acc] || 0) + d.amt * sign;
+      if (d.cat === '費用') { plMap[d.acc] = (plMap[d.acc] || 0) + d.amt; totalExp += d.amt; }
+      if (d.cat === '収益') { plMap[d.acc] = (plMap[d.acc] || 0) - d.amt; totalRev -= d.amt; }
     });
     s.credits.forEach(c => {
-      const sign = (c.cat === '負債' || c.cat === '純資産' || c.cat === '収益') ? 1 : -1;
-      balances[c.acc] = (balances[c.acc] || 0) + c.amt * sign;
+      if (c.cat === '収益') { plMap[c.acc] = (plMap[c.acc] || 0) + c.amt; totalRev += c.amt; }
+      if (c.cat === '費用') { plMap[c.acc] = (plMap[c.acc] || 0) - c.amt; totalExp -= c.amt; }
     });
   });
 
-  let plRows = '', totalRev = 0, totalExp = 0;
   ['収益', '費用'].forEach(cat => {
     state.accounts[cat].forEach(acc => {
-      const val = balances[acc] || 0;
-      if (val !== 0) {
-        if (cat === '収益') totalRev += val;
-        if (cat === '費用') totalExp += val;
-        plRows += `<tr><td>[${cat}] ${acc}</td><td>${val.toLocaleString()}円</td></tr>`;
-      }
+      const val = plMap[acc] || 0;
+      if (val !== 0) plRows += `<tr><td>[${cat}] ${acc}</td><td>${val.toLocaleString()}円</td></tr>`;
     });
   });
   const netIncome = totalRev - totalExp;
-  balances['繰越利益剰余金'] = (balances['繰越利益剰余金'] || 0) + netIncome;
 
   let bsRows = '';
-  const nextCarry = {};
-  ['資産', '負債', '純資産'].forEach(cat => {
-    state.accounts[cat].forEach(acc => {
-      const val = balances[acc] || 0;
-      nextCarry[acc] = val;
-      if (val !== 0) {
-        bsRows += `<tr><td>[${cat}] ${acc}</td><td>${val.toLocaleString()}円</td></tr>`;
-      }
-    });
+  Object.entries(bsData.assets).forEach(([acc, val]) => {
+    if (val !== 0) bsRows += `<tr><td>[資産] ${acc}</td><td>${val.toLocaleString()}円</td></tr>`;
   });
+  Object.entries(bsData.liabilities).forEach(([acc, val]) => {
+    if (val !== 0) bsRows += `<tr><td>[負債] ${acc}</td><td>${val.toLocaleString()}円</td></tr>`;
+  });
+  bsRows += `<tr><td>[純資産] 元入金</td><td>${bsData.capital.toLocaleString()}円</td></tr>`;
+  bsRows += `<tr><td>[純資産] 繰越利益剰余金（累計損益）</td><td>${bsData.retainedEarnings.toLocaleString()}円</td></tr>`;
 
   const html = `
     <strong>📑 ${ym} 月次決算書（PL / BS）</strong>
@@ -1664,39 +2077,41 @@ function closeMonth() {
     </table>
     <table>
       <tr><th colspan="2">【貸借対照表 (BS)】</th></tr>
-      ${bsRows || '<tr><td colspan="2">残高なし</td></tr>'}
+      ${bsRows}
     </table>
   `;
   state.slips.unshift({ id: Date.now(), type: 'report', date: state.currentDate, html });
-  state.bsCarry = nextCarry;
   state.isClosing = false;
   saveState();
 }
 
-// 設定・データ移行（JSON書き出し/読み込み・初期化）
+// 設定・データ移行（全ユーザーデータ一括バックアップ・復元）
 function promptSettingsMenu() {
   const choice = prompt(
     '操作番号を入力してください：\n' +
-    '1: データのバックアップ書き出し（JSON保存）\n' +
+    '1: 全データのバックアップ書き出し（JSON保存）\n' +
     '2: バックアップデータの読み込み（復元）\n' +
-    '3: 全データを初期化する'
+    '3: 現在の帳簿データを初期化する'
   );
   if (choice === '1') {
-    const dataStr = JSON.stringify(state, null, 2);
+    appStore.profiles[appStore.activeProfile] = state;
+    const dataStr = JSON.stringify(appStore, null, 2);
     const blob = new Blob([dataStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `kakeibo_backup_${getTodayStr()}.json`;
+    a.download = `kakeibo_all_backup_${getTodayStr()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showConfirmDialog('', null, null, '', '✔ バックアップを保存しました');
+    showConfirmDialog('', null, null, '', '✔ 全バックアップを保存しました');
   } else if (choice === '2') {
     document.getElementById('import-file-input').click();
   } else if (choice === '3') {
-    if (confirm('全データを削除してリセットしますか？')) {
-      localStorage.removeItem('kakeibo_flat_v3');
-      location.reload();
+    if (confirm('現在開いている帳簿のデータを削除してリセットしますか？')) {
+      appStore.profiles[appStore.activeProfile] = createProfileState(appStore.activeProfile);
+      state = appStore.profiles[appStore.activeProfile];
+      saveState();
+      showConfirmDialog('', null, null, '', '✔ 初期化しました');
     }
   }
 }
@@ -1708,15 +2123,25 @@ function handleImportFile(e) {
   reader.onload = function(evt) {
     try {
       const imported = JSON.parse(evt.target.result);
-      if (!imported.slips || !imported.accounts) {
+      if (imported.profiles && imported.activeProfile) {
+        if (confirm('現在の全データを上書きしてバックアップを復元しますか？')) {
+          appStore = imported;
+          state = appStore.profiles[appStore.activeProfile];
+          saveState();
+          showConfirmDialog('', null, null, '', '✔ データを復元しました');
+        }
+      } else if (imported.slips && imported.accounts) {
+        if (confirm('現在の帳簿に旧バックアップデータを復元しますか？')) {
+          pushUndoSnapshot();
+          state = {
+            ...createProfileState(appStore.activeProfile),
+            ...imported
+          };
+          saveState();
+          showConfirmDialog('', null, null, '', '✔ データを復元しました');
+        }
+      } else {
         alert('正しい家計簿バックアップファイルではありません。');
-        return;
-      }
-      if (confirm('現在のデータを上書きしてバックアップを復元しますか？')) {
-        pushUndoSnapshot();
-        state = imported;
-        saveState();
-        showConfirmDialog('', null, null, '', '✔ データを復元しました');
       }
     } catch (err) {
       alert('ファイルの読み込みに失敗しました。');
@@ -1724,6 +2149,236 @@ function handleImportFile(e) {
     e.target.value = '';
   };
   reader.readAsText(file);
+}
+
+/* =========================================================
+   T型勘定「元入金入力（開始残高設定）」レンダリング＆計算
+   ========================================================= */
+function renderOpeningBalancePage() {
+  const el = document.getElementById('opening-content');
+  const assetAccs = state.accounts['資産'] || [];
+  const liabilityAccs = state.accounts['負債'] || [];
+
+  const leftRows = assetAccs.map(acc => {
+    const val = state.openingAssets[acc] || '';
+    return `
+      <div class="t-item-row">
+        <span class="t-item-name">${acc}</span>
+        <input type="number" class="t-item-input" data-side="asset" data-acc="${acc}" value="${val}" placeholder="0" oninput="recalcTAccount()">
+      </div>
+    `;
+  }).join('');
+
+  const rightRows = liabilityAccs.map(acc => {
+    const val = state.openingLiabilities[acc] || '';
+    return `
+      <div class="t-item-row">
+        <span class="t-item-name">${acc}</span>
+        <input type="number" class="t-item-input" data-side="liability" data-acc="${acc}" value="${val}" placeholder="0" oninput="recalcTAccount()">
+      </div>
+    `;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="t-account-card">
+      <div class="t-account-header">💰 開始貸借対照表（T型勘定・元入金設定）</div>
+      <div style="font-size:0.74rem; color:#64748b; text-align:center; margin:6px 0;">
+        家計簿・事業を始める前の残高を直接入力してください（元入金は自動計算されます）
+      </div>
+      <div class="t-account-body">
+        <div class="t-side-left">
+          <div class="t-side-label left">借方（資産の部）</div>
+          ${leftRows}
+        </div>
+        <div class="t-side-right">
+          <div class="t-side-label right">貸方（負債・純資産の部）</div>
+          ${rightRows}
+          <div class="t-capital-box">
+            <div style="font-size:0.74rem; font-weight:bold; color:#854d0e;">【純資産】元入金（自動算出）</div>
+            <div class="t-capital-val" id="t-capital-display">0円</div>
+          </div>
+        </div>
+      </div>
+      <div class="t-account-footer">
+        <div class="t-foot-left"><span>資産合計</span><span id="t-left-total">0円</span></div>
+        <div class="t-foot-right"><span>負債・純資産計</span><span id="t-right-total">0円</span></div>
+      </div>
+      <button class="btn-save-opening" onclick="saveOpeningBalances()">✔ この内容で元入金（開始残高）を保存</button>
+    </div>
+  `;
+  recalcTAccount();
+}
+
+function recalcTAccount() {
+  let assetSum = 0;
+  let liabilitySum = 0;
+  document.querySelectorAll('#opening-content .t-item-input').forEach(inp => {
+    const v = Number(inp.value) || 0;
+    if (inp.dataset.side === 'asset') assetSum += v;
+    else liabilitySum += v;
+  });
+  const capital = assetSum - liabilitySum;
+  document.getElementById('t-capital-display').textContent = `${capital.toLocaleString()}円`;
+  document.getElementById('t-left-total').textContent = `${assetSum.toLocaleString()}円`;
+  document.getElementById('t-right-total').textContent = `${(liabilitySum + capital).toLocaleString()}円`;
+}
+
+function saveOpeningBalances() {
+  pushUndoSnapshot();
+  const nextAssets = {};
+  const nextLiabilities = {};
+  document.querySelectorAll('#opening-content .t-item-input').forEach(inp => {
+    const v = Number(inp.value) || 0;
+    if (v !== 0) {
+      if (inp.dataset.side === 'asset') nextAssets[inp.dataset.acc] = v;
+      else nextLiabilities[inp.dataset.acc] = v;
+    }
+  });
+  state.openingAssets = nextAssets;
+  state.openingLiabilities = nextLiabilities;
+  saveState();
+  showConfirmDialog('', null, null, '', '✔ 元入金（開始残高）を保存しました');
+}
+
+/* =========================================================
+   リアルタイム貸借対照表（B.S）計算・描画
+   ========================================================= */
+function calculateCurrentBS() {
+  const assets = { ...(state.openingAssets || {}) };
+  const liabilities = { ...(state.openingLiabilities || {}) };
+
+  let openAssetSum = Object.values(assets).reduce((a, b) => a + b, 0);
+  let openLiabSum = Object.values(liabilities).reduce((a, b) => a + b, 0);
+  let capital = openAssetSum - openLiabSum;
+  let retainedEarnings = 0;
+
+  state.slips.forEach(s => {
+    if (s.type !== 'journal') return;
+    s.debits.forEach(d => {
+      if (d.cat === '資産') assets[d.acc] = (assets[d.acc] || 0) + d.amt;
+      else if (d.cat === '負債') liabilities[d.acc] = (liabilities[d.acc] || 0) - d.amt;
+      else if (d.cat === '純資産') {
+        if (d.acc === '元入金') capital -= d.amt;
+        else retainedEarnings -= d.amt;
+      }
+      else if (d.cat === '費用') retainedEarnings -= d.amt;
+      else if (d.cat === '収益') retainedEarnings += d.amt;
+    });
+    s.credits.forEach(c => {
+      if (c.cat === '資産') assets[c.acc] = (assets[c.acc] || 0) - c.amt;
+      else if (c.cat === '負債') liabilities[c.acc] = (liabilities[c.acc] || 0) + c.amt;
+      else if (c.cat === '純資産') {
+        if (c.acc === '元入金') capital += c.amt;
+        else retainedEarnings += c.amt;
+      }
+      else if (c.cat === '収益') retainedEarnings += c.amt;
+      else if (c.cat === '費用') retainedEarnings -= c.amt;
+    });
+  });
+
+  const totalAssets = Object.values(assets).reduce((a, b) => a + b, 0);
+  const totalLiabilities = Object.values(liabilities).reduce((a, b) => a + b, 0);
+  const totalEquity = capital + retainedEarnings;
+
+  return { assets, liabilities, capital, retainedEarnings, totalAssets, totalLiabilities, totalEquity };
+}
+
+function renderBSPage() {
+  const bs = calculateCurrentBS();
+  const assetLines = Object.entries(bs.assets)
+    .filter(([, v]) => v !== 0)
+    .map(([k, v]) => `<div class="bs-line"><span>${k}</span><strong>${v.toLocaleString()}円</strong></div>`)
+    .join('');
+
+  const liabLines = Object.entries(bs.liabilities)
+    .filter(([, v]) => v !== 0)
+    .map(([k, v]) => `<div class="bs-line"><span>${k}</span><strong>${v.toLocaleString()}円</strong></div>`)
+    .join('');
+
+  document.getElementById('bs-content').innerHTML = `
+    <div class="summary-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong style="font-size:0.95rem;">🏛 現在の貸借対照表（B.S）</strong>
+        <button class="btn-mini" style="background:#2563eb;" onclick="openPage('opening')">元入金を編集</button>
+      </div>
+      <div class="bs-t-grid">
+        <div class="bs-box" style="background:#f8faff; border-color:#bfdbfe;">
+          <div class="bs-box-title" style="color:#1d4ed8;">【資産の部】</div>
+          ${assetLines || '<div style="font-size:0.78rem; color:#94a3b8;">資産残高なし</div>'}
+          <div class="bs-total-line"><span>資産合計</span><span>${bs.totalAssets.toLocaleString()}円</span></div>
+        </div>
+        <div class="bs-box" style="background:#fffafa; border-color:#fecaca;">
+          <div class="bs-box-title" style="color:#b91c1c;">【負債・純資産の部】</div>
+          <div style="font-size:0.74rem; font-weight:bold; color:#991b1b; margin-bottom:2px;">▼ 負債</div>
+          ${liabLines || '<div style="font-size:0.76rem; color:#94a3b8; margin-bottom:4px;">負債残高なし</div>'}
+          <div style="font-size:0.74rem; font-weight:bold; color:#854d0e; margin-top:6px; margin-bottom:2px;">▼ 純資産</div>
+          <div class="bs-line"><span>元入金</span><strong>${bs.capital.toLocaleString()}円</strong></div>
+          <div class="bs-line"><span>繰越利益剰余金（累計損益）</span><strong>${bs.retainedEarnings.toLocaleString()}円</strong></div>
+          <div class="bs-total-line"><span>負債・純資産合計</span><span>${(bs.totalLiabilities + bs.totalEquity).toLocaleString()}円</span></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================
+   専用「損益計算書（P.L）」ビュー描画
+   ========================================================= */
+function renderPLPage() {
+  const journalSlips = state.slips.filter(s => s.type === 'journal' && !s.isClosing);
+  const el = document.getElementById('pl-content');
+
+  if (journalSlips.length === 0) {
+    el.innerHTML = `<div class="summary-card" style="text-align:center; color:#64748b;">まだ仕訳データがありません。</div>`;
+    return;
+  }
+
+  const monthMap = {};
+  journalSlips.forEach(s => {
+    const ym = s.date.slice(0, 7);
+    if (!monthMap[ym]) monthMap[ym] = [];
+    monthMap[ym].push(s);
+  });
+  const sortedMonths = Object.keys(monthMap).sort((a, b) => b.localeCompare(a));
+
+  el.innerHTML = sortedMonths.map(ym => {
+    const mSlips = monthMap[ym];
+    const revAccs = {};
+    const expAccs = {};
+    let totalRev = 0, totalExp = 0;
+
+    mSlips.forEach(s => {
+      s.debits.forEach(d => {
+        if (d.cat === '費用') { expAccs[d.acc] = (expAccs[d.acc] || 0) + d.amt; totalExp += d.amt; }
+        else if (d.cat === '収益') { revAccs[d.acc] = (revAccs[d.acc] || 0) - d.amt; totalRev -= d.amt; }
+      });
+      s.credits.forEach(c => {
+        if (c.cat === '収益') { revAccs[c.acc] = (revAccs[c.acc] || 0) + c.amt; totalRev += c.amt; }
+        else if (c.cat === '費用') { expAccs[c.acc] = (expAccs[c.acc] || 0) - c.amt; totalExp -= c.amt; }
+      });
+    });
+
+    const net = totalRev - totalExp;
+    const revRows = Object.entries(revAccs).filter(([, a]) => a !== 0)
+      .map(([acc, amt]) => `<tr><td style="padding-left:14px;">${acc}</td><td style="color:#059669;">${amt.toLocaleString()}円</td></tr>`).join('');
+    const expRows = Object.entries(expAccs).filter(([, a]) => a !== 0)
+      .map(([acc, amt]) => `<tr><td style="padding-left:14px;">${acc}</td><td style="color:#dc2626;">${amt.toLocaleString()}円</td></tr>`).join('');
+
+    return `
+      <div class="summary-card">
+        <div style="font-weight:bold; font-size:0.92rem; margin-bottom:6px;">📑 ${ym.replace('-', '年')}月 損益計算書（P.L）</div>
+        <table class="pl-report-table">
+          <tr><th colspan="2" style="color:#065f46; background:#ecfdf5;">【収益の部】</th></tr>
+          ${revRows || '<tr><td colspan="2" style="color:#94a3b8; text-align:center;">収益の発生なし</td></tr>'}
+          <tr class="pl-sub-row"><td>収益合計</td><td style="color:#059669;">${totalRev.toLocaleString()}円</td></tr>
+          <tr><th colspan="2" style="color:#991b1b; background:#fef2f2;">【費用の部】</th></tr>
+          ${expRows || '<tr><td colspan="2" style="color:#94a3b8; text-align:center;">費用の発生なし</td></tr>'}
+          <tr class="pl-sub-row"><td>費用合計</td><td style="color:#dc2626;">${totalExp.toLocaleString()}円</td></tr>
+          <tr class="pl-net-row"><td>当月純損益（P.L）</td><td>${net > 0 ? '+' : ''}${net.toLocaleString()}円</td></tr>
+        </table>
+      </div>
+    `;
+  }).join('');
 }
 
 function renderQuickPalette() {
@@ -1858,11 +2513,10 @@ function renderSlipCard(s) {
   `;
 }
 
-// 選択日が属する週の月曜日を取得
 function getMondayOfWeek(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
-  const day = dt.getDay(); // 0(日)〜6(土)
+  const day = dt.getDay();
   const diffToMonday = day === 0 ? -6 : 1 - day;
   dt.setDate(dt.getDate() + diffToMonday);
   return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
@@ -1886,7 +2540,6 @@ function renderSummary() {
     return;
   }
 
-  // 1. 仮の週次（月曜始まり〜当日）・今月（1日〜当日）損益モニター
   const mondayStr = getMondayOfWeek(state.currentDate);
   const curYm = state.currentDate.slice(0, 7);
 
@@ -1927,7 +2580,6 @@ function renderSummary() {
     </div>
   `;
 
-  // 2. 月ごとの損益計算書（P.L）形式・科目別集計（B.S科目は除外）
   const monthMap = {};
   journalSlips.forEach(s => {
     const ym = s.date.slice(0, 7);
@@ -1944,37 +2596,22 @@ function renderSummary() {
 
     mSlips.forEach(s => {
       s.debits.forEach(d => {
-        if (d.cat === '費用') {
-          expAccs[d.acc] = (expAccs[d.acc] || 0) + d.amt;
-          totalExp += d.amt;
-        } else if (d.cat === '収益') {
-          revAccs[d.acc] = (revAccs[d.acc] || 0) - d.amt;
-          totalRev -= d.amt;
-        }
+        if (d.cat === '費用') { expAccs[d.acc] = (expAccs[d.acc] || 0) + d.amt; totalExp += d.amt; }
+        else if (d.cat === '収益') { revAccs[d.acc] = (revAccs[d.acc] || 0) - d.amt; totalRev -= d.amt; }
       });
       s.credits.forEach(c => {
-        if (c.cat === '収益') {
-          revAccs[c.acc] = (revAccs[c.acc] || 0) + c.amt;
-          totalRev += c.amt;
-        } else if (c.cat === '費用') {
-          expAccs[c.acc] = (expAccs[c.acc] || 0) - c.amt;
-          totalExp -= c.amt;
-        }
+        if (c.cat === '収益') { revAccs[c.acc] = (revAccs[c.acc] || 0) + c.amt; totalRev += c.amt; }
+        else if (c.cat === '費用') { expAccs[c.acc] = (expAccs[c.acc] || 0) - c.amt; totalExp -= c.amt; }
       });
     });
 
     const net = totalRev - totalExp;
     const isExp = expandedMonths[ym] !== undefined ? expandedMonths[ym] : (ym === curYm);
 
-    const revRows = Object.entries(revAccs)
-      .filter(([, amt]) => amt !== 0)
-      .map(([acc, amt]) => `<tr><td style="padding-left:14px;">${acc}</td><td style="color:#059669;">${amt.toLocaleString()}円</td></tr>`)
-      .join('');
-
-    const expRows = Object.entries(expAccs)
-      .filter(([, amt]) => amt !== 0)
-      .map(([acc, amt]) => `<tr><td style="padding-left:14px;">${acc}</td><td style="color:#dc2626;">${amt.toLocaleString()}円</td></tr>`)
-      .join('');
+    const revRows = Object.entries(revAccs).filter(([, a]) => a !== 0)
+      .map(([acc, amt]) => `<tr><td style="padding-left:14px;">${acc}</td><td style="color:#059669;">${amt.toLocaleString()}円</td></tr>`).join('');
+    const expRows = Object.entries(expAccs).filter(([, a]) => a !== 0)
+      .map(([acc, amt]) => `<tr><td style="padding-left:14px;">${acc}</td><td style="color:#dc2626;">${amt.toLocaleString()}円</td></tr>`).join('');
 
     const plTableHtml = `
       <table class="pl-report-table">
@@ -2004,7 +2641,6 @@ function renderSummary() {
     `;
   }).join('');
 
-  // 3. 日別・損益科目別集計
   const dateMap = {};
   journalSlips.forEach(s => {
     if (!dateMap[s.date]) dateMap[s.date] = [];
@@ -2019,22 +2655,12 @@ function renderSummary() {
 
     slips.forEach(s => {
       s.debits.forEach(d => {
-        if (d.cat === '費用') {
-          exp += d.amt;
-          accTotals[d.acc] = { cat: '費用', amt: (accTotals[d.acc]?.amt || 0) + d.amt };
-        } else if (d.cat === '収益') {
-          rev -= d.amt;
-          accTotals[d.acc] = { cat: '収益', amt: (accTotals[d.acc]?.amt || 0) - d.amt };
-        }
+        if (d.cat === '費用') { exp += d.amt; accTotals[d.acc] = { cat: '費用', amt: (accTotals[d.acc]?.amt || 0) + d.amt }; }
+        else if (d.cat === '収益') { rev -= d.amt; accTotals[d.acc] = { cat: '収益', amt: (accTotals[d.acc]?.amt || 0) - d.amt }; }
       });
       s.credits.forEach(c => {
-        if (c.cat === '収益') {
-          rev += c.amt;
-          accTotals[c.acc] = { cat: '収益', amt: (accTotals[c.acc]?.amt || 0) + c.amt };
-        } else if (c.cat === '費用') {
-          exp -= c.amt;
-          accTotals[c.acc] = { cat: '費用', amt: (accTotals[c.acc]?.amt || 0) - c.amt };
-        }
+        if (c.cat === '収益') { rev += c.amt; accTotals[c.acc] = { cat: '収益', amt: (accTotals[c.acc]?.amt || 0) + c.amt }; }
+        else if (c.cat === '費用') { exp -= c.amt; accTotals[c.acc] = { cat: '費用', amt: (accTotals[c.acc]?.amt || 0) - c.amt }; }
       });
     });
 
@@ -2084,54 +2710,72 @@ function renderSummary() {
 }
 
 function renderAll() {
-  document.getElementById('display-date').textContent = state.currentDate.replace(/-/g, '/');
-  document.getElementById('day-counter').textContent = getDayNumber();
-  document.getElementById('undo-btn').disabled = undoStack.length === 0;
+  const isBiz = appStore.activeProfile === 'business';
+  const badge = document.getElementById('profile-badge');
+  badge.textContent = isBiz ? '💼 個人事業用 ⇄' : '👤 プライベート用 ⇄';
+  badge.className = `profile-badge ${isBiz ? 'business' : 'private'}`;
 
-  const today = getTodayStr();
-  const warnEl = document.getElementById('date-warning');
-  if (state.currentDate !== today) {
-    warnEl.style.display = 'block';
-    warnEl.textContent = `⚠️ 実日付（${today.replace(/-/g, '/')}）と異なる日付に入力中です`;
-  } else {
-    warnEl.style.display = 'none';
-  }
+  document.getElementById('home-profile-label').textContent = isBiz ? '💼 個人事業用' : '👤 プライベート用';
+  document.getElementById('home-switch-hint').textContent = isBiz ? 'プライベート用へ切替' : '事業用へ切替';
+  const jCount = state.slips.filter(s => s.type === 'journal').length;
+  document.getElementById('home-slip-count').textContent = `仕訳数: ${jCount}件`;
 
-  const pill = document.getElementById('mode-pill');
-  pill.textContent = state.isClosing ? '⚠️ 決算整理モード' : '通常仕訳モード';
-  pill.className = `mode-pill ${state.isClosing ? 'closing' : ''}`;
+  if (currentView === 'journal' || currentView === 'summary') {
+    document.getElementById('display-date').textContent = state.currentDate.replace(/-/g, '/');
+    document.getElementById('day-counter').textContent = getDayNumber();
+    document.getElementById('undo-btn').disabled = undoStack.length === 0;
 
-  const todays = state.slips.filter(s => s.type === 'journal' && s.date === state.currentDate && !s.isClosing);
-  let rev = 0, exp = 0;
-  todays.forEach(s => {
-    s.debits.forEach(d => {
-      if (d.cat === '費用') exp += d.amt;
-      if (d.cat === '収益') rev -= d.amt;
+    const today = getTodayStr();
+    const warnEl = document.getElementById('date-warning');
+    if (state.currentDate !== today) {
+      warnEl.style.display = 'block';
+      warnEl.textContent = `⚠️ 実日付（${today.replace(/-/g, '/')}）と異なる日付に入力中です`;
+    } else {
+      warnEl.style.display = 'none';
+    }
+
+    const pill = document.getElementById('mode-pill');
+    pill.textContent = state.isClosing ? '⚠️ 決算整理モード' : '通常仕訳モード';
+    pill.className = `mode-pill ${state.isClosing ? 'closing' : ''}`;
+
+    const todays = state.slips.filter(s => s.type === 'journal' && s.date === state.currentDate && !s.isClosing);
+    let rev = 0, exp = 0;
+    todays.forEach(s => {
+      s.debits.forEach(d => {
+        if (d.cat === '費用') exp += d.amt;
+        if (d.cat === '収益') rev -= d.amt;
+      });
+      s.credits.forEach(c => {
+        if (c.cat === '収益') rev += c.amt;
+        if (c.cat === '費用') exp -= c.amt;
+      });
     });
-    s.credits.forEach(c => {
-      if (c.cat === '収益') rev += c.amt;
-      if (c.cat === '費用') exp -= c.amt;
-    });
-  });
-  const net = rev - exp;
-  document.getElementById('pl-rev').textContent = `${rev.toLocaleString()}円`;
-  document.getElementById('pl-exp').textContent = `${exp.toLocaleString()}円`;
-  const netEl = document.getElementById('pl-net');
-  netEl.textContent = `${net > 0 ? '+' : ''}${net.toLocaleString()}円`;
-  netEl.className = `pl-box-val ${net > 0 ? 'val-plus' : (net < 0 ? 'val-minus' : 'val-zero')}`;
+    const net = rev - exp;
+    document.getElementById('pl-rev').textContent = `${rev.toLocaleString()}円`;
+    document.getElementById('pl-exp').textContent = `${exp.toLocaleString()}円`;
+    const netEl = document.getElementById('pl-net');
+    netEl.textContent = `${net > 0 ? '+' : ''}${net.toLocaleString()}円`;
+    netEl.className = `pl-box-val ${net > 0 ? 'val-plus' : (net < 0 ? 'val-minus' : 'val-zero')}`;
 
-  renderQuickPalette();
-  renderDraft();
+    renderQuickPalette();
+    renderDraft();
 
-  const histEl = document.getElementById('history-list');
-  histEl.innerHTML = state.slips.map(renderSlipCard).join('');
+    const histEl = document.getElementById('history-list');
+    histEl.innerHTML = state.slips.map(renderSlipCard).join('');
 
-  if (currentView === 'summary') {
-    renderSummary();
+    if (currentView === 'summary') {
+      renderSummary();
+    }
+  } else if (currentView === 'bs') {
+    renderBSPage();
+  } else if (currentView === 'pl') {
+    renderPLPage();
+  } else if (currentView === 'opening') {
+    renderOpeningBalancePage();
   }
 }
 
-renderAll();
+openPage('home');
 </script>
 </body>
 </html>
